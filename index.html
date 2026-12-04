@@ -230,7 +230,7 @@ function starter(){const d=JSON.parse(JSON.stringify(LAYOUT));
  rebuild();const bd=S.objs.find(o=>o.t==='bed'),used=new Set(),spot=()=>{const p=bfs(bd?bd.x:W>>1,bd?bd.y:H>>1,(x,y)=>pass(x,y)&&!used.has(idx(x,y)));let x=W>>1,y=H>>1;if(p&&p.length){const k=p[p.length-1];x=k%W;y=(k/W)|0}used.add(idx(x,y));return [x,y]};
  for(const q of d.sims){const [x,y]=spot();addSim(q,x,y)}
  for(const q of d.pets){const [x,y]=spot();addDog(q.name,x,y)}
- buildPark();S.park1=1;addExtras();S.ext1=1;selId=S.sims[0]?S.sims[0].id:0}
+ buildPark();S.park1=1;addExtras();S.ext1=1;addFriends();S.fr1=1;selId=S.sims[0]?S.sims[0].id:0}
 function shiftAll(ox,oy){const f=Array(N).fill('grass'),w=Array(N).fill('');
  for(let y=0;y<H-oy;y++)for(let x=0;x<W-ox;x++){f[idx(x+ox,y+oy)]=S.floor[idx(x,y)];w[idx(x+ox,y+oy)]=S.wall[idx(x,y)]}
  S.floor=f;S.wall=w;for(const e of [...S.objs,...S.sims,...S.pets]){e.x+=ox;e.y+=oy}}
@@ -252,7 +252,7 @@ function buildPark(){const x0=3,y0=3,x1=30,y1=25;
   .forEach(([t,x,y])=>{if(canPlace(t,x,y,0)){S.objs.push({id:S.nid++,t,x,y,r:0,users:[]});rebuild()}});return true}
 function fixup(){objAt=new Array(N);const keep=[];for(const o of S.objs){if(canPlace(o.t,o.x,o.y,o.r||0)){keep.push(o);for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}else S.money+=CAT[o.t].p}S.objs=keep;rebuild();
  if(!S.park1){S.park1=1;buildPark()}
- for(const o of S.objs)o.carried=false;if(!S.ext1){S.ext1=1;addExtras()}
+ for(const o of S.objs)o.carried=false;if(!S.ext1){S.ext1=1;addExtras()}if(!S.fr1){S.fr1=1;addFriends()}
  if(!S.mil){S.mil=1;S.money=Math.max(S.money,1000000)}for(const d of S.pets)if(d.name==='Luna')d.name='Buddy';
  if(!S.fixdoor2){S.fixdoor2=1;for(let i=0;i<N;i++){if(S.wall[i]!=='door')continue;const x=i%W,y=(i/W)|0;
   for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const o=objAt[idx(nx,ny)];if(!o||CAT[o.t].w||CAT[o.t].h)continue;
@@ -310,7 +310,7 @@ function chore(s,key,type,name){if(isDone(s,key))return false;
 function amDone(s){const wk=Math.floor(S.m/1440)%7<5;return ['am_teeth','am_hair',wk?'am_uniform':'am_dress','am_bfast'].every(k=>isDone(s,k))}
 function kidMorning(s,tod,wk){if(tod<420||tod>=(wk?480:630))return false;
  for(const [k,t,n] of [['am_teeth','bsink','Brush teeth'],['am_hair','bsink','Brush hair'],[wk?'am_uniform':'am_dress','wardrobe',wk?'Put on school uniform':'Get dressed'],['am_bfast','table','Eat breakfast']])if(chore(s,k,t,n))return true;return false}
-const KIDFUN=[['swings',0],['sandpit',0],['kbike',0],['kbike2',0],['stereo',-1],['stereo',-1],['comics',0],['books',0],['tv',0],['lego',0],['toys',0],['tag'],['tag'],['dog']];
+const KIDFUN=[['chat'],['swings',0],['sandpit',0],['kbike',0],['kbike2',0],['stereo',-1],['stereo',-1],['comics',0],['books',0],['tv',0],['lego',0],['toys',0],['tag'],['tag'],['dog']];
 const ADULTFUN=[['tv',0],['books',0],['sofa',0],['sofa2',0],['stereo',2],['walkdog'],['computer',0],['chat'],['dog']];
 function funPick(s){const L=s.age==='child'?KIDFUN:ADULTFUN;
  for(let k=0;k<6;k++){const [t,ai]=L[Math.random()*L.length|0];
@@ -329,7 +329,7 @@ function makeRoute(s){const [hx,hy]=sc(s),ry=roadRow(),home=idx(hx,hy);if(ry<0)r
  const p=bfs(hx,hy,(x,y)=>y===ry&&S.floor[idx(x,y)]==='path');if(!p||!p.length)return [home];const e=p[p.length-1],ex=e%W;
  const near=tx=>{let b=null,bd=1e9;for(let x=0;x<W;x++){const i=idx(x,ry);if(S.floor[i]!=='path'||objAt[i])continue;const d=Math.abs(x-tx);if(d<bd){bd=d;b=i}}return b};
  const dn=Math.random()<.5?1:-1;return [e,near(ex+12*dn),near(ex-12*dn),e,home].filter(v=>v!=null)}
-function familyWalk(leader,d){if(!goWalk(leader,d,true))return false;let n=0;for(const q of S.sims){if(q===leader||q.away||sleeping(q))continue;release(q);q.act={k:'follow',sid:leader.id,ph:'do',t:0};n++}toast(n?`The family are taking ${d.name} for a walk`:`${leader.name} is taking ${d.name} for a walk`);return true}
+function familyWalk(leader,d){if(!goWalk(leader,d,true))return false;let n=0;for(const q of S.sims){if(q===leader||q.away||q.guest||sleeping(q))continue;release(q);q.act={k:'follow',sid:leader.id,ph:'do',t:0};n++}toast(n?`The family are taking ${d.name} for a walk`:`${leader.name} is taking ${d.name} for a walk`);return true}
 function binPerson(s){if(s.age==='child')return false;const pref=S.sims.find(q=>q.age!=='child'&&/dad/i.test(q.name))||S.sims.find(q=>q.age!=='child'&&q.job!=='home')||S.sims.find(q=>q.age!=='child');return pref===s||(!!pref&&pref.away)}
 function roadRow(){let best=-1,bn=0;for(let y=H-1;y>H/2;y--){let n=0;for(let x=0;x<W;x++)if(S.floor[idx(x,y)]==='path')n++;if(n>bn){bn=n;best=y}}return best}
 function kerbSpot(b){const ry=roadRow();if(ry<0)return null;let best=null,bd=1e9;
@@ -347,7 +347,11 @@ function addExtras(){const kb=S.objs.filter(o=>o.t==='kidbed');const a=kb[0]||S.
 function hasSchool(){return S.objs.some(o=>o.t==='sdesk')}
 function gymMat(o){return o.t==='kmat'&&S.floor[idx(o.x,o.y)]==='gym'}
 function sparring(o){return o.t==='kmat'&&o.users.length===2&&o.users.every(id=>{const u=simById(id);return u&&u.act&&u.act.ph==='do'&&u.act.oid===o.id})}
-function auto(s){
+function addFriends(){for(const [name,hair,shirt,boy] of [['Jaxon',3,1,1],['Sophia',0,4,0]]){if(S.sims.some(q=>q.name===name))continue;const [x,y]=spawn();addSim({name,age:'child',skin:0,hair,shirt,job:'none'},x,y);const q=S.sims[S.sims.length-1];q.guest=true;q.boy=!!boy;q.away=true}}
+function guestAuto(s){for(const k of ['bladder','hunger']){if(s.n[k]>=40)continue;const o=S.objs.filter(o=>CAT[o.t].acts&&!full(o,s)&&!o.out&&CAT[o.t].acts.some(a=>a[1]===k&&ok(s,a)&&!a[4].swim&&!a[4].lesson&&!a[4].park&&a[0]!=='Sleep'&&a[0]!=='Nap')).sort((a,b)=>md(a,s)-md(b,s))[0];
+  if(o&&goObj(s,o,CAT[o.t].acts.findIndex(a=>a[1]===k&&ok(s,a)),true))return true}
+ if(Math.random()<.95&&funPick(s))return true;return false}
+function auto(s){if(s.guest)return guestAuto(s);
  const nt=bedtime(s),th={hunger:50,energy:nt?101:25,bladder:45,hygiene:40,fun:50,social:40},home=S.pets;
  const day=Math.floor(S.m/1440),tod=S.m%1440;if(s.whd!==day){s.whd=day;s.wh=0}
  const wk=day%7<5;
@@ -368,7 +372,7 @@ function auto(s){
  if(s.age!=='child'&&day%7===6&&tod>=600&&tod<800&&s.wtd!==day){const kid=S.sims.find(q=>q.age==='child'&&q.act&&q.act.oid&&obj(q.act.oid)&&gymMat(obj(q.act.oid)));
   if(kid&&!S.sims.some(q=>q!==s&&q.age!=='child'&&q.act&&q.act.oid&&obj(q.act.oid)&&obj(q.act.oid).t==='bench')){const km=obj(kid.act.oid),b=S.objs.filter(o=>o.t==='bench'&&!full(o,s)).sort((a,c)=>Math.abs(a.x-km.x)+Math.abs(a.y-km.y)-Math.abs(c.x-km.x)-Math.abs(c.y-km.y))[0];if(b&&goObj(s,b,0,true)){s.wtd=day;return true}}}
  if(s.age==='child'&&NEEDS.every(n=>s.n[n[0]]>=25)){const wk=day%7<5;
-  if(wk&&tod>=900&&tod<1200&&s.hwd!==day){const d=pickOwn(s,'desk','desk');if(d&&goObj(s,d,0,true))return true;if(d&&s.desk===d.id)s.desk=0}
+  if(wk&&tod>=900&&tod<1200&&s.hwd!==day&&!S.sims.some(q=>q.guest&&!q.away)){const d=pickOwn(s,'desk','desk');if(d&&goObj(s,d,0,true))return true;if(d&&s.desk===d.id)s.desk=0}
   if(tod>=(wk?960:600)&&tod<1170&&s.kd!==day&&(!wk||s.hwd===day||!S.objs.some(o=>o.t==='desk'))){const m=S.objs.filter(o=>o.t==='kmat'&&!gymMat(o)&&!full(o,s)).sort((a,b)=>b.users.length-a.users.length)[0];if(m&&goObj(s,m,0,true))return true}}
  let ownBed=s.age==='child'?pickOwn(s,'kidbed','bed'):null;if(ownBed&&!bfs(...sc(s),adjGoal(ownBed))){if(s.bed===ownBed.id)s.bed=0;ownBed=null}
  if(s.age!=='child'&&S.money>=3){const d=home.find(d=>d.n.hunger<30&&!S.sims.some(q=>q.act&&q.act.k==='pet'&&q.act.pid===d.id&&q.act.kind==='feed'));if(d&&goPet(s,d,'feed',true))return true}
@@ -472,8 +476,14 @@ function work(){const day=Math.floor(S.m/1440),tod=S.m%1440,wk=day%7<5;
  if(S.walkDay!==day&&day%7===5&&tod>=600&&tod<720){S.walkDay=day;const d=S.pets[0],l=S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q)&&/dad/i.test(q.name))||S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q));if(d&&l&&!d.walker)familyWalk(l,d)}
  if(S.swimDay!==day&&((day%7===2&&tod>=990&&tod<1170)||(day%7===5&&tod>=780&&tod<1020))){const pl=S.objs.find(o=>o.t==='pool');S.swimDay=day;
   if(pl){let n=0;for(const s of S.sims){if(s.away||s.swd===day||sleeping(s))continue;if(goObj(s,pl,0,true))n++}if(n)toast('The family are off swimming')}}
- if(S.parkDay!==day&&day%7===6&&tod>=840&&tod<1020){S.parkDay=day;if(S.objs.some(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park)){let n=0;for(const s of S.sims){if(s.away||s.age!=='child'||sleeping(s))continue;s.pkd=day;s.pkn=0;if(goPark(s))n++}if(n)toast('Off to Little Park')}}
+ if(S.parkDay!==day&&day%7===6&&tod>=840&&tod<1020){S.parkDay=day;if(S.objs.some(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park)){let n=0;for(const s of S.sims){if(s.away||s.guest||s.age!=='child'||sleeping(s))continue;s.pkd=day;s.pkn=0;if(goPark(s))n++}if(n)toast('Off to Little Park')}}
  for(const s of S.sims){
+  if(s.guest){const visit=wk&&tod>=930&&tod<1080;
+   if(s.away&&visit&&s.vd!==day){s.vd=day;const [x,y]=spawn();s.away=false;s.x=x;s.y=y;s.path=[];s.act=null;s.cd=0;s.leaving=false;for(const [k] of NEEDS)s.n[k]=Math.max(s.n[k],75);toast(`${s.name} has come round to play`);renderPanel()}
+   else if(!s.away&&!visit&&!s.leaving){s.leaving=true;release(s);const [x,y]=spawn();if(!goCell(s,x,y,true)){s.away=true;s.leaving=false}else toast(`${s.name} is heading home`)}
+   else if(s.leaving&&!s.path.length&&(!s.act||s.act.k!=='walk')){s.away=true;s.leaving=false;s.act=null;renderPanel()}
+   else if(s.leaving&&s.act&&s.act.k!=='walk'){const [x,y]=spawn();goCell(s,x,y,true)}
+   continue}
   if(!s.away&&s.job!=='none'&&s.job!=='home'&&!(s.job==='school'&&hasSchool())&&JOBS[s.job]&&wk&&s.wd!==day&&tod>=480&&tod<600){release(s);s.away=true;s.wd=day;s.back=day*1440+JOBS[s.job][2];
    if(day%7===1&&binPerson(s)){const b=S.objs.find(o=>o.t==='bin'&&!o.carried&&!o.kerb);if(b){if(b.hx===undefined){b.hx=b.x;b.hy=b.y}const k=kerbSpot(b);if(k){b.x=k[0];b.y=k[1];b.kerb=true;b.outd=day;rebuild();toast(`${s.name} put the bin out on the way to work`)}}}
    let how='';if(s.job!=='school'){const c=S.objs.find(o=>o.t==='car'&&!o.out);if(c){c.out=s.id;s.car=c.id;how=' in the car'}}
@@ -593,7 +603,7 @@ function figure(c,px,py,r,s,lying,bob,pose){
  if(pose&&pose.book){box(c,px-r*.5,py+r*.05,r,r*.5,r*.08,pose.book,'rgba(0,0,0,.3)');c.fillStyle='#fff';c.fillRect(px-r*.03,py+r*.08,r*.06,r*.44)}
  if(pose&&pose.gi){c.fillStyle='#1d1d1d';c.fillRect(px-r*.76,py+r*.32,r*1.52,Math.max(2,r*.14));c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1;c.beginPath();c.moveTo(px-r*.3,py-r*.2);c.lineTo(px,py+r*.3);c.lineTo(px+r*.3,py-r*.2);c.stroke()}
  const hx=px,hy=py-r*.4,h=r*.56;circ(c,hx,hy,h,sk,'rgba(0,0,0,.2)');
- c.beginPath();c.arc(hx,hy-h*.05,h*1.06,Math.PI*.92,Math.PI*2.08);c.closePath();c.fillStyle=hr;c.fill();
+ c.beginPath();if(s.boy)c.arc(hx,hy-h*.12,h*.98,Math.PI*1.08,Math.PI*1.92);else c.arc(hx,hy-h*.05,h*1.06,Math.PI*.92,Math.PI*2.08);c.closePath();c.fillStyle=hr;c.fill();
  circ(c,hx-h*.34,hy+h*.22,Math.max(1,h*.1),'#2a2020');circ(c,hx+h*.34,hy+h*.22,Math.max(1,h*.1),'#2a2020')}
 function dogFig(c,px,py,s,dir,sleep){const L=s*.42;c.save();c.translate(px,py);
  ell(c,L*.1,L*.35,L*.95,L*.4,'rgba(0,0,0,.16)');c.rotate(sleep?-.6:dir);
@@ -675,7 +685,7 @@ function draw(){const t=TS;if(outDirty)calcOutside();ctx.setTransform(dpr,0,0,dp
   for(const o of S.objs){if(o.t!=='lamp'&&o.t!=='xmas')continue;const cx=(o.x+.5)*t,cy=(o.y+.5)*t,g=ctx.createRadialGradient(cx,cy,0,cx,cy,t*3);g.addColorStop(0,`rgba(255,200,110,${dk*.9})`);g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.fillRect(cx-t*3,cy-t*3,t*6,t*6)}
   ctx.globalCompositeOperation='source-over'}}
 function short(s){const a=s.act;if(a.k==='tag')return now-(s.tagFx||0)<900?'Tag!':a.it?"I'm it!":'Tag';if(a.k==='dogwalk'){const d=dogById(a.pid);return a.pause>0&&a.say?a.say:'Walking '+(d?d.name:'the dog')}if(a.k==='follow')return'Family walk';if(a.k==='bin')return a.dir==='out'?'Bin out':'Bin in';if(a.k==='obj'){const o=obj(a.oid);if(o&&o.t==='pool')return'Swimming';if(o&&o.t==='kmat')return sparring(o)?'Sparring':'Karate';return o?CAT[o.t].acts[a.ai][0].replace('Mow the lawn','Mowing').replace('Ride the bike','Cycling'):''}if(a.k==='pet')return PACT[a.kind][1].split(' ')[0];return SOC[a.kind][0]==='Chat'?'Chatting':SOC[a.kind][0]}
-function doing(s){if(s.away)return s.drive?'Out for a drive':s.job==='school'?'At school':'At work';const a=s.act;if(!a)return'Idle';if(a.k==='walk')return'Walking';
+function doing(s){if(s.away)return s.guest?'At their house':s.drive?'Out for a drive':s.job==='school'?'At school':'At work';const a=s.act;if(!a)return'Idle';if(a.k==='walk')return'Walking';
  if(a.k==='tag'){const o=simById(a.sid);return (a.it?'Chasing ':'Running from ')+(o?o.name:'')}
  if(a.k==='dogwalk'){const d=dogById(a.pid);return a.ph==='go'?`Getting ${d?d.name:'the dog'}'s lead`:a.pause>0&&a.say?a.say:`Walking ${d?d.name:'the dog'}`}
  if(a.k==='follow'){const l=simById(a.sid);return 'Family walk with '+(l?l.name:'')}
@@ -801,7 +811,7 @@ function renderPanel(){let h='';
   cats.map(cat=>`<h3>${cat}</h3><div class="tools">${Object.entries(CAT).filter(([,c])=>c.c===cat).map(([k,c])=>`<button class="tool ${tool==='o:'+k?'on':''}" data-a="tool" data-v="o:${k}"><canvas data-prev="${k}"></canvas><span><b>${c.n}</b><small>§${c.p}${c.w||c.h?` · ${(c.w||1)*(c.h||1)} squares`:''}</small></span></button>`).join('')}</div>`).join('')}
  else{const fullH=S.sims.length>=8;
   h+=`<h2>Family</h2><p class="sub">${S.sims.length} of 8 people</p>${S.sims.map(s=>`<div class="mem"><canvas data-por="${s.id}"></canvas><div class="who"><b>${esc(s.name)}</b>
-   <select data-a="job" data-v="${s.id}" aria-label="Job for ${esc(s.name)}">${jobOpts(s.age,s.job)}</select></div>
+   ${s.guest?'<small style="color:var(--mute)">Friend · visits weekdays after school</small>':`<select data-a="job" data-v="${s.id}" aria-label="Job for ${esc(s.name)}">${jobOpts(s.age,s.job)}</select>`}</div>
    <button class="btn ghost" data-a="rm" data-v="${s.id}">${pend==='rm'+s.id?'Sure?':'Move out'}</button></div>`).join('')}
   ${S.pets.map(d=>`<div class="mem"><canvas data-dog="${d.id}"></canvas><div class="who"><b>${esc(d.name)}</b><small style="color:var(--mute)">White Swiss Shepherd</small></div><button class="btn ghost" data-a="rmdog" data-v="${d.id}">${pend==='dog'+d.id?'Sure?':'Rehome'}</button></div>`).join('')}
   <h3>Add a family member</h3>
