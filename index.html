@@ -209,7 +209,17 @@ function calcOutside(){outside=new Uint8Array(N);const q=[],solid=i=>{const w=S.
  for(let y=0;y<H;y++)for(const x of [0,W-1]){const i=idx(x,y);if(!solid(i)&&!outside[i]){outside[i]=1;q.push(i)}}
  while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=idx(nx,ny);if(outside[ni]||solid(ni))continue;outside[ni]=1;q.push(ni)}}outDirty=false}
 function exterior(x,y){for(const [dx,dy] of [...D,[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||outside[idx(nx,ny)])return true}return false}
-function rebuild(){outDirty=true;S.mown=S.mown||{};S.poops=S.poops||[];S.marks=S.marks||[];objAt=new Array(N);for(const o of S.objs){if(o.carried)continue;o.users=o.users||[];for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}}
+let fzone=null;
+function friendZone(){if(fzone)return fzone;if(outDirty)calcOutside();fzone=new Uint8Array(N);const g=S.sims.find(q=>q.guest&&q.homeBed),b=g&&obj(g.homeBed);if(!b)return fzone;const q=[];for(const [fx,fy] of foot(b.t,b.x,b.y,b.r||0)){const i=idx(fx,fy);fzone[i]=1;q.push(i)}
+ while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=idx(nx,ny);if(fzone[ni]||outside[ni])continue;fzone[ni]=1;q.push(ni)}}
+ const c2=S.objs.find(o=>o.t==='car2');if(c2)for(let y=c2.y-3;y<=c2.y+5;y++)for(let x=c2.x-4;x<=c2.x+7;x++)if(x>=0&&y>=0&&x<W&&y<H&&outside[idx(x,y)]&&!S.wall[idx(x,y)])fzone[idx(x,y)]=2;return fzone}
+let pzone=null;
+function pubZone(){if(pzone)return pzone;if(outDirty)calcOutside();pzone=new Uint8Array(N);let id=0;for(const o of S.objs){if(o.t!=='pool'&&o.t!=='sdesk')continue;const st=idx(o.x,o.y);if(pzone[st])continue;id++;const q=[st];pzone[st]=id;
+ while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=idx(nx,ny);if(pzone[ni]||outside[ni])continue;pzone[ni]=id;q.push(ni)}}}return pzone}
+const visitNow=()=>{const d=Math.floor(S.m/1440),t=S.m%1440;return d%7<5&&t>=900&&t<1080};
+function zoneOk(s,o){const z=friendZone()[idx(o.x,o.y)];if(s.guest)return visitNow()?!z:!!z;return !z}
+function sameSide(s,q){return visitNow()||!!s.guest===!!q.guest}
+function rebuild(){outDirty=true;fzone=null;pzone=null;S.mown=S.mown||{};S.poops=S.poops||[];S.marks=S.marks||[];objAt=new Array(N);for(const o of S.objs){if(o.carried)continue;o.users=o.users||[];for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}}
 function isWall(x,y){return x>=0&&y>=0&&x<W&&y<H&&!!S.wall[idx(x,y)]}
 function pass(x,y){if(x<0||y<0||x>=W||y>=H)return false;const i=idx(x,y);return !BLOCK[S.wall[i]]&&!objAt[i]}
 function bfs(sx,sy,goal){
@@ -296,7 +306,7 @@ function mood(s){return Math.min(100,NEEDS.reduce((a,n)=>a+s.n[n[0]],0)/NEEDS.le
 function sleeping(s){const a=s.act;if(!a||a.k!=='obj'||a.ph!=='do')return false;const o=obj(a.oid);return !!o&&CAT[o.t].acts[a.ai][0]==='Sleep'}
 
 function pickOwn(s,type,key){const own=s[key]&&obj(s[key]);if(own&&own.t===type)return full(own,s)?null:own;
- const free=S.objs.filter(o=>o.t===type&&!S.sims.some(q=>q!==s&&q[key]===o.id)).sort((a,b)=>Math.abs(a.x-s.x)+Math.abs(a.y-s.y)-Math.abs(b.x-s.x)-Math.abs(b.y-s.y))[0];
+ const free=S.objs.filter(o=>o.t===type&&zoneOk(s,o)&&!S.sims.some(q=>q!==s&&q[key]===o.id)).sort((a,b)=>Math.abs(a.x-s.x)+Math.abs(a.y-s.y)-Math.abs(b.x-s.x)-Math.abs(b.y-s.y))[0];
  if(free){s[key]=free.id;return free}return S.objs.find(o=>o.t===type&&!full(o,s))||null}
 function goPark(s){const c=S.objs.filter(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park&&!full(o,s));for(let k=c.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[c[k],c[j]]=[c[j],c[k]]}for(const o of c)if(goObj(s,o,0,true))return true;return false}
 function parkOf(o){return o&&CAT[o.t].acts&&CAT[o.t].acts[0][4].park}
@@ -304,7 +314,7 @@ function isDone(s,k){const d=Math.floor(S.m/1440);return !!(s.dn&&s.dn.d===d&&s.
 function markDone(s,k){const d=Math.floor(S.m/1440);if(!s.dn||s.dn.d!==d)s.dn={d,k:{}};s.dn.k[k]=1}
 const md=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 function chore(s,key,type,name){if(isDone(s,key))return false;
- const c=S.objs.filter(o=>o.t===type&&!o.out&&!o.carried).sort((a,b)=>md(a,s)-md(b,s));
+ const c=S.objs.filter(o=>o.t===type&&!o.out&&!o.carried&&zoneOk(s,o)).sort((a,b)=>md(a,s)-md(b,s));
  if(!c.length){markDone(s,key);return false}const ai=CAT[type].acts.findIndex(a=>a[0]===name);if(ai<0){markDone(s,key);return false}
  let busy=false;for(const o of c.slice(0,3)){if(full(o,s)){busy=true;continue}if(goObj(s,o,ai,true)){s.chore=key;s.choreO=o.id;return true}}
  if(!busy){markDone(s,key);return false}s.cd=2;return true}
@@ -315,14 +325,14 @@ const KIDFUN=[['chat'],['swings',0],['sandpit',0],['kbike',0],['kbike2',0],['ste
 const ADULTFUN=[['tv',0],['books',0],['sofa',0],['sofa2',0],['stereo',2],['walkdog'],['computer',0],['chat'],['dog']];
 function funPick(s){const L=s.age==='child'?KIDFUN:ADULTFUN;
  for(let k=0;k<6;k++){const [t,ai]=L[Math.random()*L.length|0];
-  if(t==='tag'){const o=S.sims.find(q=>q!==s&&q.age==='child'&&!q.away&&!q.act&&!q.path.length);if(o&&startTag(s,o))return true;continue}
-  if(t==='dog'){const d=S.pets.find(d=>!d.walker&&!d.sleep);if(d&&goPet(s,d,Math.random()<.5?'fetch':'pet',true))return true;continue}
+  if(t==='tag'){const o=S.sims.find(q=>q!==s&&q.age==='child'&&sameSide(s,q)&&!q.away&&!q.act&&!q.path.length);if(o&&startTag(s,o))return true;continue}
+  if(t==='dog'&&s.guest&&!visitNow())continue;if(t==='dog'){const d=S.pets.find(d=>!d.walker&&!d.sleep);if(d&&goPet(s,d,Math.random()<.5?'fetch':'pet',true))return true;continue}
   if(t==='walkdog'){const d=S.pets.find(d=>!d.walker&&!d.sleep&&d.n.loo<75);if(d&&!S.sims.some(q=>q.act&&q.act.k==='dogwalk')&&goWalk(s,d,true))return true;continue}
-  if(t==='chat'){const o=S.sims.find(q=>q!==s&&!q.away&&!q.act);if(o&&goChat(s,o,'chat',true))return true;continue}
-  const o=S.objs.filter(o=>o.t===t&&!full(o,s)&&!o.out&&md(o,s)<40).sort((a,b)=>md(a,s)-md(b,s))[0];if(!o)continue;
+  if(t==='chat'){const o=S.sims.find(q=>q!==s&&sameSide(s,q)&&!q.away&&!q.act);if(o&&goChat(s,o,'chat',true))return true;continue}
+  const o=S.objs.filter(o=>o.t===t&&!full(o,s)&&!o.out&&zoneOk(s,o)&&md(o,s)<40).sort((a,b)=>md(a,s)-md(b,s))[0];if(!o)continue;
   const i=ai<0?Math.random()*2|0:ai;if(!CAT[t].acts[i]||!ok(s,CAT[t].acts[i]))continue;if(goObj(s,o,i,true))return true}
  return false}
-function playArea(s){const c=S.objs.filter(o=>['sandpit','swings','kbike','kbike2','mower'].includes(o.t)&&md(o,s)<45).sort((a,b)=>md(a,s)-md(b,s))[0];return c?[c.x,c.y]:sc(s)}
+function playArea(s){if(s.guest&&!visitNow()){const c2=S.objs.find(o=>o.t==='car2');if(c2)return[c2.x+1,c2.y+4]}const c=S.objs.filter(o=>['sandpit','swings','kbike','kbike2','mower'].includes(o.t)&&md(o,s)<45).sort((a,b)=>md(a,s)-md(b,s))[0];return c?[c.x,c.y]:sc(s)}
 function startTag(a,b){const [ax,ay]=playArea(a);release(a);release(b);a.act={k:'tag',sid:b.id,it:true,ph:'do',t:0,cool:4,ax,ay};b.act={k:'tag',sid:a.id,it:false,ph:'do',t:0,cool:0,ax,ay};toast(`${a.name} and ${b.name} are playing tag`);return true}
 function goWalk(s,d,quiet){const [x,y]=sc(s),[dx,dy]=sc(d),p=bfs(x,y,nextTo(dx,dy));if(!p){quiet||toast(`${s.name} can't get to ${d.name}`);return false}
  release(s);s.act={k:'dogwalk',pid:d.id,ph:'go',tries:0};s.path=p;return true}
@@ -369,7 +379,7 @@ function auto(s){
  if(s.age==='child'&&s.wear==='uniform'&&(tod>=900||!wk)&&chore(s,'pm_change','wardrobe','Get dressed'))return true;
  if(s.age==='child'&&tod>=1140&&tod<1200){if(chore(s,'ev_pjs','wardrobe','Put on pyjamas'))return true;if(chore(s,'ev_teeth','bsink','Brush teeth'))return true}
  if(s.guest&&!sleeping(s)){const hb=s.homeBed&&obj(s.homeBed);
-  if(wk&&tod>=930&&tod<1080){const g=S.sims.filter(q=>!q.guest&&q.age==='child'&&!q.away).sort((a,b)=>dist(a,s)-dist(b,s))[0];
+  if(wk&&tod>=900&&tod<1080){const g=S.sims.filter(q=>!q.guest&&q.age==='child'&&!q.away).sort((a,b)=>dist(a,s)-dist(b,s))[0];
    if(g&&dist(g,s)>12){const [gx,gy]=sc(g),p=bfs(...sc(s),(x,y)=>Math.abs(x-gx)+Math.abs(y-gy)<=2&&!(x===gx&&y===gy));if(p&&p.length){release(s);s.act={k:'walk',ph:'go'};s.path=p;if(!s.visited||s.visited!==day){s.visited=day;toast(`${s.name} is going round to play`)}return true}}
    if(NEEDS.every(n=>s.n[n[0]]>=30)&&funPick(s))return true}
   else if(hb&&md(hb,s)>16&&tod>=1080&&!(day%7===2&&tod<1170&&s.swd!==day)){const p=bfs(...sc(s),adjGoal(hb));if(p&&p.length){release(s);s.act={k:'walk',ph:'go'};s.path=p;return true}}}
@@ -387,12 +397,12 @@ function auto(s){
  if(s.age!=='child'&&S.money>=3){const d=home.find(d=>d.n.hunger<30&&!S.sims.some(q=>q.act&&q.act.k==='pet'&&q.act.pid===d.id&&q.act.kind==='feed'));if(d&&goPet(s,d,'feed',true))return true}
  const sv=k=>k==='energy'&&nt?Math.min(s.n[k],20):s.n[k],ks=NEEDS.map(n=>n[0]).filter(k=>s.n[k]<th[k]).sort((a,b)=>sv(a)-sv(b));
  for(const k of ks){
-  if(k==='social'){const c=S.sims.filter(o=>o!==s&&!o.away&&!o.act);if(c.length&&goChat(s,c[Math.random()*c.length|0],'chat',true))return true;
-   if(home.length&&goPet(s,home[Math.random()*home.length|0],'pet',true))return true;continue}
+  if(k==='social'){const c=S.sims.filter(o=>o!==s&&!o.away&&!o.act&&sameSide(s,o));if(c.length&&goChat(s,c[Math.random()*c.length|0],'chat',true))return true;
+   if(home.length&&!(s.guest&&!visitNow())&&goPet(s,home[Math.random()*home.length|0],'pet',true))return true;continue}
   const c=[];
-  for(const o of S.objs){const A=CAT[o.t].acts;if(!A||full(o,s)||o.out)continue;
+  for(const o of S.objs){const A=CAT[o.t].acts;if(!A||full(o,s)||o.out||(s.guest&&!visitNow()&&!zoneOk(s,o))||(pubZone()[idx(o.x,o.y)]&&pubZone()[idx(o.x,o.y)]!==pubZone()[idx(...sc(s))]))continue;
    A.forEach((a,i)=>{if(a[1]!==k||!ok(s,a))return;if(a[0]==='Sleep'&&!nt&&s.n.energy>15)return;if(nt&&k==='energy'&&a[0]!=='Sleep')return;if(ownBed&&o.t==='kidbed'&&o!==ownBed)return;if(a[0]==='Nap'&&nt)return;if(a[4].outfit||a[4].wear||a[4].work||a[4].drive||a[4].mow||a[4].lesson||a[4].swim||a[4].park)return;c.push([o,i,Math.abs(o.x-s.x)+Math.abs(o.y-s.y)-a[2]*3])})}
-  if(k==='fun')for(const d of home)if(!d.sleep)c.push([d,-1,Math.abs(d.x-s.x)+Math.abs(d.y-s.y)-7]);
+  if(k==='fun'&&!(s.guest&&!visitNow()))for(const d of home)if(!d.sleep)c.push([d,-1,Math.abs(d.x-s.x)+Math.abs(d.y-s.y)-7]);
   c.sort((a,b)=>a[2]-b[2]);for(const [o,i] of c){if(i<0){if(goPet(s,o,'fetch',true))return true}else if(goObj(s,o,i,true))return true}}
  if(!nt&&Math.random()<(s.age==='child'?.85:.5)&&funPick(s))return true;
  {const h=(S.m%1440)/60,mw=S.objs.find(o=>o.t==='mower'&&!o.out&&!o.users.length);if(mw&&s.age!=='child'&&h>=9&&h<18&&Math.random()<.12&&NEEDS.every(n=>s.n[n[0]]>50)&&goObj(s,mw,0,true))return true}
@@ -485,7 +495,7 @@ function work(){const day=Math.floor(S.m/1440),tod=S.m%1440,wk=day%7<5;
  if(S.walkDay!==day&&day%7===5&&tod>=600&&tod<720){S.walkDay=day;const d=S.pets[0],l=S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q)&&/dad/i.test(q.name))||S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q));if(d&&l&&!d.walker)familyWalk(l,d)}
  if(S.swimDay!==day&&((day%7===2&&tod>=990&&tod<1170)||(day%7===5&&tod>=780&&tod<1020))){const pl=S.objs.find(o=>o.t==='pool');S.swimDay=day;
   if(pl){let n=0;for(const s of S.sims){if(s.away||s.swd===day||sleeping(s))continue;if(goObj(s,pl,0,true))n++}if(n)toast('The family are off swimming')}}
- if(S.parkDay!==day&&day%7===6&&tod>=840&&tod<1020){S.parkDay=day;if(S.objs.some(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park)){let n=0;for(const s of S.sims){if(s.away||s.guest||s.age!=='child'||sleeping(s))continue;s.pkd=day;s.pkn=0;if(goPark(s))n++}if(n)toast('Off to Little Park')}}
+ if(S.parkDay!==day&&day%7===6&&tod>=840&&tod<1020){S.parkDay=day;if(S.objs.some(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park)){let n=0;for(const s of S.sims){if(s.away||s.age!=='child'||sleeping(s))continue;s.pkd=day;s.pkn=0;if(goPark(s))n++}if(n)toast('Off to Little Park')}}
  for(const s of S.sims){
   if(!s.away&&s.job!=='none'&&s.job!=='home'&&!(s.job==='school'&&hasSchool())&&JOBS[s.job]&&wk&&s.wd!==day&&tod>=480&&tod<600){release(s);s.away=true;s.wd=day;s.back=day*1440+JOBS[s.job][2];
    if(day%7===1&&binPerson(s)){const b=S.objs.find(o=>o.t==='bin'&&!o.carried&&!o.kerb);if(b){if(b.hx===undefined){b.hx=b.x;b.hy=b.y}const k=kerbSpot(b);if(k){b.x=k[0];b.y=k[1];b.kerb=true;b.outd=day;rebuild();toast(`${s.name} put the bin out on the way to work`)}}}
