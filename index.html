@@ -127,16 +127,19 @@ const CAT={
  fridge:{n:'Fridge',p:350,c:'Kitchen',acts:[['Grab a snack','hunger',1.5,25,{cost:2}]]},
  stove:{n:'Cooker',p:400,c:'Kitchen',acts:[['Cook a meal','hunger',2.3,40,{cost:8,adult:1,fun:.2}]]},
  ksink:{n:'Steel sink',p:220,c:'Kitchen',acts:[['Drink water','hunger',.8,8,{}],['Wash hands','hygiene',2.5,6,{}]]},
- table:{n:'Dining table',p:300,c:'Kitchen',w:3,h:1,room:6},
+ table:{n:'Dining table',p:300,c:'Kitchen',w:3,h:1,cap:6,on:1,room:6,acts:[['Eat breakfast','hunger',2.2,25,{cost:2,social:.3}],['Have dinner','hunger',2.5,35,{cost:6,social:.5}]]},
  cupboard:{n:'Kitchen cupboard',p:150,c:'Kitchen',room:2},
  bed:{n:'Double bed',p:650,c:'Bedroom',w:2,h:2,cap:2,on:1,acts:[['Sleep','energy',.24,660,{full:1,adult:1}],['Nap','energy',.35,60,{adult:1}]]},
  kidbed:{n:'Single bed',p:350,c:'Bedroom',w:1,h:2,on:1,acts:[['Sleep','energy',.27,720,{full:1,child:1}],['Nap','energy',.35,60,{child:1}]]},
- wardrobe:{n:'White wardrobe',p:300,c:'Bedroom',w:2,h:1,acts:[['Change outfit','fun',1,6,{outfit:1}]]},
+ wardrobe:{n:'White wardrobe',p:300,c:'Bedroom',w:2,h:1,acts:[['Change outfit','fun',1,6,{outfit:1}],['Put on school uniform','fun',.3,5,{wear:'uniform',child:1}],['Put on pyjamas','fun',.3,5,{wear:'pjs'}],['Get dressed','fun',.3,5,{wear:'none'}]]},
  desk:{n:'White desk',p:240,c:'Bedroom',w:2,h:1,acts:[['Do homework','fun',.4,40,{child:1,hw:1}],['Draw a picture','fun',1.4,30,{}]]},
  wdesk:{n:'Desk with laptop',p:700,c:'Bedroom',w:2,h:1,acts:[['Work from home','fun',-.02,120,{work:1,adult:1}],['Browse the web','fun',1.3,30,{adult:1}]]},
  toys:{n:'Toy box',p:120,c:'Kids',acts:[['Play with toys','fun',2.6,40,{child:1}]]},
+ lego:{n:'Lego table',p:160,c:'Kids',w:2,h:2,cap:2,on:1,acts:[['Build with Lego','fun',2.4,40,{child:1,social:.3}]]},
+ comics:{n:'Comic box',p:60,c:'Kids',acts:[['Read comics','fun',2.2,30,{child:1}]]},
+ bin:{n:'Black wheelie bin',p:40,c:'Garden'},
  toilet:{n:'Toilet',p:200,c:'Bathroom',on:1,acts:[['Use the toilet','bladder',6,15,{full:1}]]},
- bsink:{n:'Bathroom sink',p:180,c:'Bathroom',acts:[['Brush teeth','hygiene',3,6,{}],['Wash face','hygiene',2.5,8,{}]]},
+ bsink:{n:'Bathroom sink',p:180,c:'Bathroom',acts:[['Brush teeth','hygiene',3,6,{}],['Wash face','hygiene',2.5,8,{}],['Brush hair','hygiene',1.5,5,{}]]},
  shower:{n:'Shower',p:350,c:'Bathroom',on:1,acts:[['Shower','hygiene',4.5,20,{full:1}]]},
  bath:{n:'Bath',p:500,c:'Bathroom',w:2,h:1,on:1,acts:[['Take a bath','hygiene',3,30,{fun:.7,full:1}]]},
  sofa:{n:'Stone 3-seat sofa',p:450,c:'Living room',w:3,h:1,cap:3,on:1,acts:[['Relax','energy',.5,40,{fun:.4}]]},
@@ -144,7 +147,7 @@ const CAT={
  tv:{n:'Television',p:500,c:'Living room',acts:[['Watch TV','fun',1.6,50,{}]]},
  books:{n:'Bookshelf',p:250,c:'Living room',acts:[['Read a book','fun',1.1,45,{}]]},
  computer:{n:'Computer',p:800,c:'Living room',acts:[['Play games','fun',2.2,50,{}]]},
- stereo:{n:'Stereo',p:300,c:'Living room',acts:[['Dance','fun',2,30,{social:.3}]]},
+ stereo:{n:'Stereo',p:300,c:'Living room',acts:[['Dance to Michael Jackson','fun',2.4,30,{social:.3,dance:1,song:'Michael Jackson'}],['Dance to Macklemore','fun',2.4,30,{social:.3,dance:1,song:'Macklemore'}],['Listen to music','fun',1.5,30,{song:'Michael Jackson'}]]},
  dogbed:{n:'Dog bed',p:90,c:'Pets',room:2},
  bike:{n:'Exercise bike',p:600,c:'Garden',w:1,h:2,on:1,acts:[['Work out','fun',1,30,{drain:{energy:.35,hygiene:.5}}]]},
  mower:{n:'Lawnmower',p:220,c:'Garden',acts:[['Mow the lawn','fun',.3,60,{adult:1,mow:1,drain:{hygiene:.2}}]]},
@@ -205,7 +208,7 @@ function calcOutside(){outside=new Uint8Array(N);const q=[],solid=i=>{const w=S.
  for(let y=0;y<H;y++)for(const x of [0,W-1]){const i=idx(x,y);if(!solid(i)&&!outside[i]){outside[i]=1;q.push(i)}}
  while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=idx(nx,ny);if(outside[ni]||solid(ni))continue;outside[ni]=1;q.push(ni)}}outDirty=false}
 function exterior(x,y){for(const [dx,dy] of [...D,[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||outside[idx(nx,ny)])return true}return false}
-function rebuild(){outDirty=true;S.mown=S.mown||{};objAt=new Array(N);for(const o of S.objs){o.users=o.users||[];for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}}
+function rebuild(){outDirty=true;S.mown=S.mown||{};S.poops=S.poops||[];S.marks=S.marks||[];objAt=new Array(N);for(const o of S.objs){if(o.carried)continue;o.users=o.users||[];for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}}
 function isWall(x,y){return x>=0&&y>=0&&x<W&&y<H&&!!S.wall[idx(x,y)]}
 function pass(x,y){if(x<0||y<0||x>=W||y>=H)return false;const i=idx(x,y);return !BLOCK[S.wall[i]]&&!objAt[i]}
 function bfs(sx,sy,goal){
@@ -227,7 +230,7 @@ function starter(){const d=JSON.parse(JSON.stringify(LAYOUT));
  rebuild();const bd=S.objs.find(o=>o.t==='bed'),used=new Set(),spot=()=>{const p=bfs(bd?bd.x:W>>1,bd?bd.y:H>>1,(x,y)=>pass(x,y)&&!used.has(idx(x,y)));let x=W>>1,y=H>>1;if(p&&p.length){const k=p[p.length-1];x=k%W;y=(k/W)|0}used.add(idx(x,y));return [x,y]};
  for(const q of d.sims){const [x,y]=spot();addSim(q,x,y)}
  for(const q of d.pets){const [x,y]=spot();addDog(q.name,x,y)}
- buildPark();S.park1=1;selId=S.sims[0]?S.sims[0].id:0}
+ buildPark();S.park1=1;addExtras();S.ext1=1;selId=S.sims[0]?S.sims[0].id:0}
 function shiftAll(ox,oy){const f=Array(N).fill('grass'),w=Array(N).fill('');
  for(let y=0;y<H-oy;y++)for(let x=0;x<W-ox;x++){f[idx(x+ox,y+oy)]=S.floor[idx(x,y)];w[idx(x+ox,y+oy)]=S.wall[idx(x,y)]}
  S.floor=f;S.wall=w;for(const e of [...S.objs,...S.sims,...S.pets]){e.x+=ox;e.y+=oy}}
@@ -249,6 +252,7 @@ function buildPark(){const x0=3,y0=3,x1=30,y1=25;
   .forEach(([t,x,y])=>{if(canPlace(t,x,y,0)){S.objs.push({id:S.nid++,t,x,y,r:0,users:[]});rebuild()}});return true}
 function fixup(){objAt=new Array(N);const keep=[];for(const o of S.objs){if(canPlace(o.t,o.x,o.y,o.r||0)){keep.push(o);for(const [x,y] of foot(o.t,o.x,o.y,o.r))objAt[idx(x,y)]=o}else S.money+=CAT[o.t].p}S.objs=keep;rebuild();
  if(!S.park1){S.park1=1;buildPark()}
+ for(const o of S.objs)o.carried=false;if(!S.ext1){S.ext1=1;addExtras()}
  if(!S.mil){S.mil=1;S.money=Math.max(S.money,1000000)}for(const d of S.pets)if(d.name==='Luna')d.name='Buddy';
  if(!S.fixdoor2){S.fixdoor2=1;for(let i=0;i<N;i++){if(S.wall[i]!=='door')continue;const x=i%W,y=(i/W)|0;
   for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const o=objAt[idx(nx,ny)];if(!o||CAT[o.t].w||CAT[o.t].h)continue;
@@ -257,9 +261,9 @@ function fixup(){objAt=new Array(N);const keep=[];for(const o of S.objs){if(canP
    for(let r=1;r<8&&!best;r++)for(let yy=ny-r;yy<=ny+r&&!best;yy++)for(let xx=nx-r;xx<=nx+r;xx++){if(xx<1||yy<1||xx>=W-1||yy>=H-1)continue;if(S.floor[idx(xx,yy)]==='grass'||!canPlace(o.t,xx,yy,0)||near(xx,yy)||!wallBy(xx,yy))continue;best=[xx,yy];break}
    if(best){o.x=best[0];o.y=best[1];o.r=0;S.objs.push(o)}else S.money+=CAT[o.t].p;rebuild()}}}
  if(!S.wfh){S.wfh=1;for(const s of S.sims)if(s.age!=='child'&&/mum|mom|mam|mother/i.test(s.name))s.job='home'}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,objs:S.objs.map(o=>({id:o.id,t:o.t,x:o.x,y:o.y,r:o.r||0,out:o.out||0})),sims:S.sims.map(s=>({...s,path:[],act:null})),pets:S.pets.map(p=>({...p,path:[],busy:0}))}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,objs:S.objs.map(({users,carried,...o})=>({...o,out:0})),sims:S.sims.map(s=>({...s,path:[],act:null})),pets:S.pets.map(p=>({...p,path:[],busy:0}))}))}catch(e){}}
 const rle=a=>{const o=[];for(const v of a){const l=o[o.length-1];if(l&&l[0]===v)l[1]++;else o.push([v,1])}return o},unrle=a=>{const o=[];for(const [v,n] of a)for(let k=0;k<n;k++)o.push(v);return o};
-function exportCode(){const d={...S,floor:rle(S.floor),wall:rle(S.wall),objs:S.objs.map(o=>({id:o.id,t:o.t,x:o.x,y:o.y,r:o.r||0})),sims:S.sims.map(s=>({...s,path:[],act:null,away:false,drive:0,car:0})),pets:S.pets.map(p=>({...p,path:[],busy:0}))};
+function exportCode(){const d={...S,floor:rle(S.floor),wall:rle(S.wall),objs:S.objs.map(({users,carried,...o})=>({...o,out:0})),sims:S.sims.map(s=>({...s,path:[],act:null,away:false,drive:0,car:0,bag:false})),pets:S.pets.map(p=>({...p,path:[],busy:0}))};
  return 'LL1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))))}
 function importCode(code){const t=String(code).trim();if(!t.startsWith('LL1:'))throw 0;const d=JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));d.floor=unrle(d.floor);d.wall=unrle(d.wall);if(d.floor.length!==N||d.wall.length!==N||!Array.isArray(d.sims))throw 0;
  S=d;S.pets=S.pets||[];S.objs=S.objs.filter(o=>CAT[o.t]);S.objs.forEach(o=>{o.users=[];o.r=o.r||0;o.out=0});S.sims.forEach(s=>{s.path=[];s.act=null;s.cd=1});fixup();selId=S.sims[0]?S.sims[0].id:0;save()}
@@ -267,7 +271,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.floor&
  for(const [k,ow,oh] of OLDS){try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.floor&&d.floor.length===ow*oh&&Array.isArray(d.sims)){migrate(d,ow,oh);fixup();selId=S.sims[0]?S.sims[0].id:0;return true}}catch(e){}}return false}
 
 function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
-function release(s){if(s.act&&s.act.oid){const o=obj(s.act.oid);if(o){o.users=o.users.filter(u=>u!==s.id);if(o.out===s.id&&(o.t==='mower'||o.t==='kbike'||o.t==='kbike2'))o.out=0}}if(s.act&&s.act.pid&&s.act.ph==='do'){const d=dogById(s.act.pid);if(d)d.busy=0}s.act=null;s.path=[]}
+function release(s){if(s.act&&s.act.k==='bin'){const b=obj(s.act.oid);if(b&&b.carried){b.carried=false;rebuild()}}if(s.act&&s.act.oid){const o=obj(s.act.oid);if(o){o.users=o.users.filter(u=>u!==s.id);if(o.out===s.id&&(o.t==='mower'||o.t==='kbike'||o.t==='kbike2'))o.out=0}}if(s.act&&s.act.pid&&s.act.ph==='do'){const d=dogById(s.act.pid);if(d)d.busy=0}s.act=null;s.path=[]}
 function full(o,s){return o.users.length>=cap(o)&&!o.users.includes(s.id)}
 function goObj(s,o,ai,quiet){
  if(full(o,s)){quiet||toast(`The ${CAT[o.t].n.toLowerCase()} is in use`);return false}
@@ -295,16 +299,68 @@ function pickOwn(s,type,key){const own=s[key]&&obj(s[key]);if(own&&own.t===type)
  if(free){s[key]=free.id;return free}return S.objs.find(o=>o.t===type&&!full(o,s))||null}
 function goPark(s){const c=S.objs.filter(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park&&!full(o,s));for(let k=c.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[c[k],c[j]]=[c[j],c[k]]}for(const o of c)if(goObj(s,o,0,true))return true;return false}
 function parkOf(o){return o&&CAT[o.t].acts&&CAT[o.t].acts[0][4].park}
+function isDone(s,k){const d=Math.floor(S.m/1440);return !!(s.dn&&s.dn.d===d&&s.dn.k[k])}
+function markDone(s,k){const d=Math.floor(S.m/1440);if(!s.dn||s.dn.d!==d)s.dn={d,k:{}};s.dn.k[k]=1}
+const md=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+function chore(s,key,type,name){if(isDone(s,key))return false;
+ const c=S.objs.filter(o=>o.t===type&&!o.out&&!o.carried).sort((a,b)=>md(a,s)-md(b,s));
+ if(!c.length){markDone(s,key);return false}const ai=CAT[type].acts.findIndex(a=>a[0]===name);if(ai<0){markDone(s,key);return false}
+ let busy=false;for(const o of c.slice(0,3)){if(full(o,s)){busy=true;continue}if(goObj(s,o,ai,true)){s.chore=key;s.choreO=o.id;return true}}
+ if(!busy){markDone(s,key);return false}s.cd=2;return true}
+function amDone(s){const wk=Math.floor(S.m/1440)%7<5;return ['am_teeth','am_hair',wk?'am_uniform':'am_dress','am_bfast'].every(k=>isDone(s,k))}
+function kidMorning(s,tod,wk){if(tod<420||tod>=(wk?480:630))return false;
+ for(const [k,t,n] of [['am_teeth','bsink','Brush teeth'],['am_hair','bsink','Brush hair'],[wk?'am_uniform':'am_dress','wardrobe',wk?'Put on school uniform':'Get dressed'],['am_bfast','table','Eat breakfast']])if(chore(s,k,t,n))return true;return false}
+const KIDFUN=[['swings',0],['sandpit',0],['kbike',0],['kbike2',0],['stereo',-1],['stereo',-1],['comics',0],['books',0],['tv',0],['lego',0],['toys',0],['tag'],['tag'],['dog']];
+const ADULTFUN=[['tv',0],['books',0],['sofa',0],['sofa2',0],['stereo',2],['walkdog'],['computer',0],['chat'],['dog']];
+function funPick(s){const L=s.age==='child'?KIDFUN:ADULTFUN;
+ for(let k=0;k<6;k++){const [t,ai]=L[Math.random()*L.length|0];
+  if(t==='tag'){const o=S.sims.find(q=>q!==s&&q.age==='child'&&!q.away&&!q.act&&!q.path.length);if(o&&startTag(s,o))return true;continue}
+  if(t==='dog'){const d=S.pets.find(d=>!d.walker&&!d.sleep);if(d&&goPet(s,d,Math.random()<.5?'fetch':'pet',true))return true;continue}
+  if(t==='walkdog'){const d=S.pets.find(d=>!d.walker&&!d.sleep&&d.n.loo<75);if(d&&!S.sims.some(q=>q.act&&q.act.k==='dogwalk')&&goWalk(s,d,true))return true;continue}
+  if(t==='chat'){const o=S.sims.find(q=>q!==s&&!q.away&&!q.act);if(o&&goChat(s,o,'chat',true))return true;continue}
+  const o=S.objs.filter(o=>o.t===t&&!full(o,s)&&!o.out&&md(o,s)<40).sort((a,b)=>md(a,s)-md(b,s))[0];if(!o)continue;
+  const i=ai<0?Math.random()*2|0:ai;if(!CAT[t].acts[i]||!ok(s,CAT[t].acts[i]))continue;if(goObj(s,o,i,true))return true}
+ return false}
+function playArea(s){const c=S.objs.filter(o=>['sandpit','swings','kbike','kbike2','mower'].includes(o.t)&&md(o,s)<45).sort((a,b)=>md(a,s)-md(b,s))[0];return c?[c.x,c.y]:sc(s)}
+function startTag(a,b){const [ax,ay]=playArea(a);release(a);release(b);a.act={k:'tag',sid:b.id,it:true,ph:'do',t:0,cool:4,ax,ay};b.act={k:'tag',sid:a.id,it:false,ph:'do',t:0,cool:0,ax,ay};toast(`${a.name} and ${b.name} are playing tag`);return true}
+function goWalk(s,d,quiet){const [x,y]=sc(s),[dx,dy]=sc(d),p=bfs(x,y,nextTo(dx,dy));if(!p){quiet||toast(`${s.name} can't get to ${d.name}`);return false}
+ release(s);s.act={k:'dogwalk',pid:d.id,ph:'go',tries:0};s.path=p;return true}
+function makeRoute(s){const [hx,hy]=sc(s),ry=roadRow(),home=idx(hx,hy);if(ry<0)return [home];
+ const p=bfs(hx,hy,(x,y)=>y===ry&&S.floor[idx(x,y)]==='path');if(!p||!p.length)return [home];const e=p[p.length-1],ex=e%W;
+ const near=tx=>{let b=null,bd=1e9;for(let x=0;x<W;x++){const i=idx(x,ry);if(S.floor[i]!=='path'||objAt[i])continue;const d=Math.abs(x-tx);if(d<bd){bd=d;b=i}}return b};
+ const dn=Math.random()<.5?1:-1;return [e,near(ex+12*dn),near(ex-12*dn),e,home].filter(v=>v!=null)}
+function familyWalk(leader,d){if(!goWalk(leader,d,true))return false;let n=0;for(const q of S.sims){if(q===leader||q.away||sleeping(q))continue;release(q);q.act={k:'follow',sid:leader.id,ph:'do',t:0};n++}toast(n?`The family are taking ${d.name} for a walk`:`${leader.name} is taking ${d.name} for a walk`);return true}
+function binPerson(s){if(s.age==='child')return false;const pref=S.sims.find(q=>q.age!=='child'&&/dad/i.test(q.name))||S.sims.find(q=>q.age!=='child'&&q.job!=='home')||S.sims.find(q=>q.age!=='child');return pref===s||(!!pref&&pref.away)}
+function roadRow(){let best=-1,bn=0;for(let y=H-1;y>H/2;y--){let n=0;for(let x=0;x<W;x++)if(S.floor[idx(x,y)]==='path')n++;if(n>bn){bn=n;best=y}}return best}
+function kerbSpot(b){const ry=roadRow();if(ry<0)return null;let best=null,bd=1e9;
+ for(const y of [ry-1,ry+1])for(let x=1;x<W-1;x++){const i=idx(x,y);if(S.floor[i]==='path'||S.floor[idx(x,ry)]!=='path'||!canPlace('bin',x,y,0,b)||D.some(([dx,dy])=>{const w=S.wall[idx(x+dx,y+dy)];return w==='door'||w==='gate'}))continue;const dd=Math.abs(x-(b.hx??b.x))+Math.abs(y-(b.hy??b.y));if(dd<bd){bd=dd;best=[x,y]}}return best}
+function goBin(s,b,dir){const [x,y]=sc(s),p=bfs(x,y,adjGoal(b));if(!p)return false;release(s);s.act={k:'bin',oid:b.id,dir,ph:'go'};s.path=p;return true}
+function reachAll(sx,sy){const seen=new Uint8Array(N),q=[idx(sx,sy)];seen[q[0]]=1;while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const [dx,dy] of D){const nx=x+dx,ny=y+dy;if(!pass(nx,ny))continue;const ni=idx(nx,ny);if(seen[ni])continue;seen[ni]=1;q.push(ni)}}
+ return S.objs.filter(o=>CAT[o.t].acts&&!o.carried).every(o=>{const g=adjGoal(o);for(const [fx,fy] of foot(o.t,o.x,o.y,o.r||0))for(const [dx,dy] of D){const nx=fx+dx,ny=fy+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&g(nx,ny)&&seen[idx(nx,ny)])return true}return false})}
+function placeSafe(t,ax,ay,wantOut,maxR){if(outDirty)calcOutside();const before=(()=>{const st=S.sims[0]?sc(S.sims[0]):[ax,ay];return st})();const okBefore=reachAll(...before);
+ const cells=[];for(let y=Math.max(1,ay-maxR);y<=Math.min(H-2,ay+maxR);y++)for(let x=Math.max(1,ax-maxR);x<=Math.min(W-2,ax+maxR);x++)cells.push([x,y,Math.abs(x-ax)+Math.abs(y-ay)]);cells.sort((a,b)=>a[2]-b[2]);
+ for(const [x,y] of cells){const i=idx(x,y);if(!!outside[i]!==wantOut||!canPlace(t,x,y,0))continue;if(foot(t,x,y,0).some(([fx,fy])=>D.some(([dx,dy])=>{const w=S.wall[idx(fx+dx,fy+dy)];return w==='door'||w==='gate'})))continue;
+  const o={id:S.nid++,t,x,y,r:0,users:[]};S.objs.push(o);rebuild();if(!okBefore||reachAll(...before))return o;S.objs.pop();rebuild()}return null}
+function addExtras(){const kb=S.objs.filter(o=>o.t==='kidbed');const a=kb[0]||S.objs.find(o=>o.t==='bed');
+ if(a&&!S.objs.some(o=>o.t==='lego'))placeSafe('lego',a.x,a.y,false,6);if(a&&!S.objs.some(o=>o.t==='comics'))placeSafe('comics',a.x,a.y,false,6);
+ if(!S.objs.some(o=>o.t==='bin')){const c=S.objs.find(o=>o.t==='car')||a;if(c){const b=placeSafe('bin',c.x,c.y,true,12);if(b){b.hx=b.x;b.hy=b.y;b.fill=0}}}}
 function hasSchool(){return S.objs.some(o=>o.t==='sdesk')}
 function gymMat(o){return o.t==='kmat'&&S.floor[idx(o.x,o.y)]==='gym'}
 function sparring(o){return o.t==='kmat'&&o.users.length===2&&o.users.every(id=>{const u=simById(id);return u&&u.act&&u.act.ph==='do'&&u.act.oid===o.id})}
 function auto(s){
  const nt=bedtime(s),th={hunger:50,energy:nt?101:25,bladder:45,hygiene:40,fun:50,social:40},home=S.pets;
  const day=Math.floor(S.m/1440),tod=S.m%1440;if(s.whd!==day){s.whd=day;s.wh=0}
+ const wk=day%7<5;
+ if(s.age!=='child'){const d=S.pets.find(d=>!d.walker&&!d.sleep&&(d.n.loo??80)<35);if(d&&!S.sims.some(q=>q.act&&q.act.k==='dogwalk')&&goWalk(s,d,true)){toast(`${s.name} is taking ${d.name} for a walk`);return true}
+  const bin=S.objs.find(o=>o.t==='bin'&&!o.carried);if(bin&&binPerson(s)){if(day%7===1&&tod>=390&&tod<480&&!bin.kerb&&bin.outd!==day&&goBin(s,bin,'out'))return true;if(bin.kerb&&(day%7!==1||tod>=1050)&&goBin(s,bin,'in'))return true}
+  if(tod>=(wk?390:480)&&tod<(wk?470:630)&&chore(s,'am_bfast','table','Eat breakfast'))return true}
  if(s.job==='home'&&day%7<5&&tod>=540&&tod<1020&&s.wh<480&&NEEDS.every(n=>s.n[n[0]]>=30)){const c=S.objs.filter(o=>CAT[o.t].acts&&CAT[o.t].acts.some(a=>a[4].work)&&!full(o,s)).sort((a,b)=>Math.abs(a.x-s.x)+Math.abs(a.y-s.y)-Math.abs(b.x-s.x)-Math.abs(b.y-s.y));
   for(const o of c)if(goObj(s,o,CAT[o.t].acts.findIndex(a=>a[4].work),true))return true}
  if(((day%7===2&&tod>=990&&tod<1170)||(day%7===5&&tod>=780&&tod<1020))&&s.swd!==day&&!sleeping(s)){const pl=S.objs.find(o=>o.t==='pool'&&!full(o,s));if(pl&&goObj(s,pl,0,true))return true}
- if(s.age==='child'&&day%7<5&&tod>=420&&tod<890&&hasSchool()){const d=pickOwn(s,'sdesk','sd');if(d&&goObj(s,d,0,true))return true}
+ if(s.age==='child'&&kidMorning(s,tod,wk))return true;
+ if(s.age==='child'&&s.wear==='uniform'&&(tod>=900||!wk)&&chore(s,'pm_change','wardrobe','Get dressed'))return true;
+ if(s.age==='child'&&tod>=1140&&tod<1200){if(chore(s,'ev_pjs','wardrobe','Put on pyjamas'))return true;if(chore(s,'ev_teeth','bsink','Brush teeth'))return true}
+ if(s.age==='child'&&day%7<5&&tod>=420&&tod<890&&(amDone(s)||tod>=480)&&hasSchool()){const d=pickOwn(s,'sdesk','sd');if(d&&goObj(s,d,0,true))return true}
  if(s.age==='child'&&day%7===6&&tod>=600&&tod<780&&s.skd!==day){const m=S.objs.filter(o=>gymMat(o)&&!full(o,s)).sort((a,b)=>b.users.length-a.users.length)[0];if(m&&goObj(s,m,0,true))return true}
  if(s.age==='child'&&day%7===6&&tod>=840&&tod<1020&&s.pkd===day&&s.pkn<4&&NEEDS.every(n=>s.n[n[0]]>=20)&&goPark(s))return true;
  if(s.age!=='child'&&day%7===6&&tod>=840&&tod<1040&&s.ptd!==day){const kid=S.sims.find(q=>q.age==='child'&&q.act&&q.act.oid&&parkOf(obj(q.act.oid)));
@@ -313,7 +369,7 @@ function auto(s){
   if(kid&&!S.sims.some(q=>q!==s&&q.age!=='child'&&q.act&&q.act.oid&&obj(q.act.oid)&&obj(q.act.oid).t==='bench')){const km=obj(kid.act.oid),b=S.objs.filter(o=>o.t==='bench'&&!full(o,s)).sort((a,c)=>Math.abs(a.x-km.x)+Math.abs(a.y-km.y)-Math.abs(c.x-km.x)-Math.abs(c.y-km.y))[0];if(b&&goObj(s,b,0,true)){s.wtd=day;return true}}}
  if(s.age==='child'&&NEEDS.every(n=>s.n[n[0]]>=25)){const wk=day%7<5;
   if(wk&&tod>=900&&tod<1200&&s.hwd!==day){const d=pickOwn(s,'desk','desk');if(d&&goObj(s,d,0,true))return true;if(d&&s.desk===d.id)s.desk=0}
-  if(tod>=(wk?960:600)&&tod<1170&&s.kd!==day&&(!wk||s.hwd===day||!S.objs.some(o=>o.t==='desk'))){const m=S.objs.filter(o=>o.t==='kmat'&&!full(o,s)).sort((a,b)=>b.users.length-a.users.length)[0];if(m&&goObj(s,m,0,true))return true}}
+  if(tod>=(wk?960:600)&&tod<1170&&s.kd!==day&&(!wk||s.hwd===day||!S.objs.some(o=>o.t==='desk'))){const m=S.objs.filter(o=>o.t==='kmat'&&!gymMat(o)&&!full(o,s)).sort((a,b)=>b.users.length-a.users.length)[0];if(m&&goObj(s,m,0,true))return true}}
  let ownBed=s.age==='child'?pickOwn(s,'kidbed','bed'):null;if(ownBed&&!bfs(...sc(s),adjGoal(ownBed))){if(s.bed===ownBed.id)s.bed=0;ownBed=null}
  if(s.age!=='child'&&S.money>=3){const d=home.find(d=>d.n.hunger<30&&!S.sims.some(q=>q.act&&q.act.k==='pet'&&q.act.pid===d.id&&q.act.kind==='feed'));if(d&&goPet(s,d,'feed',true))return true}
  const sv=k=>k==='energy'&&nt?Math.min(s.n[k],20):s.n[k],ks=NEEDS.map(n=>n[0]).filter(k=>s.n[k]<th[k]).sort((a,b)=>sv(a)-sv(b));
@@ -322,9 +378,10 @@ function auto(s){
    if(home.length&&goPet(s,home[Math.random()*home.length|0],'pet',true))return true;continue}
   const c=[];
   for(const o of S.objs){const A=CAT[o.t].acts;if(!A||full(o,s)||o.out)continue;
-   A.forEach((a,i)=>{if(a[1]!==k||!ok(s,a))return;if(a[0]==='Sleep'&&!nt&&s.n.energy>15)return;if(nt&&k==='energy'&&a[0]!=='Sleep')return;if(ownBed&&o.t==='kidbed'&&o!==ownBed)return;if(a[0]==='Nap'&&nt)return;if(a[4].outfit||a[4].work||a[4].drive||a[4].mow||a[4].lesson||a[4].swim||a[4].park)return;c.push([o,i,Math.abs(o.x-s.x)+Math.abs(o.y-s.y)-a[2]*3])})}
+   A.forEach((a,i)=>{if(a[1]!==k||!ok(s,a))return;if(a[0]==='Sleep'&&!nt&&s.n.energy>15)return;if(nt&&k==='energy'&&a[0]!=='Sleep')return;if(ownBed&&o.t==='kidbed'&&o!==ownBed)return;if(a[0]==='Nap'&&nt)return;if(a[4].outfit||a[4].wear||a[4].work||a[4].drive||a[4].mow||a[4].lesson||a[4].swim||a[4].park)return;c.push([o,i,Math.abs(o.x-s.x)+Math.abs(o.y-s.y)-a[2]*3])})}
   if(k==='fun')for(const d of home)if(!d.sleep)c.push([d,-1,Math.abs(d.x-s.x)+Math.abs(d.y-s.y)-7]);
   c.sort((a,b)=>a[2]-b[2]);for(const [o,i] of c){if(i<0){if(goPet(s,o,'fetch',true))return true}else if(goObj(s,o,i,true))return true}}
+ if(!nt&&Math.random()<(s.age==='child'?.85:.5)&&funPick(s))return true;
  {const h=(S.m%1440)/60,mw=S.objs.find(o=>o.t==='mower'&&!o.out&&!o.users.length);if(mw&&s.age!=='child'&&h>=9&&h<18&&Math.random()<.12&&NEEDS.every(n=>s.n[n[0]]>50)&&goObj(s,mw,0,true))return true}
  if(Math.random()<.35){const [x,y]=sc(s);for(let t=0;t<8;t++){const nx=x+((Math.random()*9|0)-4),ny=y+((Math.random()*9|0)-4);if(pass(nx,ny)&&goCell(s,nx,ny,true))return true}}
  return false}
@@ -335,13 +392,37 @@ function arrive(s){const a=s.act;
   if(cost>S.money){toast(`Not enough money to ${x[0].toLowerCase()}`);release(s);s.cd=10;return}
   if(x[4].drive){if(o.out){toast('The car is already out');release(s);return}release(s);s.away=true;s.back=S.m+90;s.drive=o.id;o.out=s.id;toast(`${s.name} went for a drive`);if(s.id===selId)renderPanel();return}
   S.money-=cost;a.ph='do';a.t=0;if(x[4].mow){o.out=s.id;a.mow=1}if(x[4].ride){if(o.out){toast('Someone is riding that bike');release(s);return}o.out=s.id;a.ride=1}return}
+ if(a.k==='bin'){const b=obj(a.oid);if(!b){s.act=null;return}if(b.hx===undefined){b.hx=b.x;b.hy=b.y}
+  const tg=a.dir==='out'?kerbSpot(b):[b.hx,b.hy];if(!tg){s.act=null;if(a.dir==='out')b.outd=Math.floor(S.m/1440);return}
+  const [x,y]=sc(s);b.carried=true;rebuild();const p=bfs(x,y,(gx,gy)=>Math.abs(gx-tg[0])+Math.abs(gy-tg[1])===1);if(!p){b.carried=false;rebuild();s.act=null;return}
+  a.tx=tg[0];a.ty=tg[1];a.ph='do';s.path=p;return}
  const tgt=a.k==='soc'?simById(a.sid):dogById(a.pid);
  if(!tgt||tgt.away){s.act=null;return}
  if(dist(s,tgt)>1.6){if(++a.tries>3){s.act=null;return}const [x,y]=sc(s),[ox,oy]=sc(tgt),p=bfs(x,y,nextTo(ox,oy));if(!p){s.act=null;return}s.path=p;return}
+ if(a.k==='dogwalk'){if(tgt.walker&&tgt.walker!==s.id){s.act=null;return}tgt.walker=s.id;tgt.busy=0;tgt.sleep=false;tgt.bed=0;tgt.path=[];a.ph='do';a.t=0;a.wp=0;a.route=makeRoute(s);return}
  if(a.k==='soc'){a.ph='do';a.t=0;if(!tgt.act||tgt.act.k==='walk'){release(tgt);tgt.act={k:'soc',sid:s.id,kind:a.kind,ph:'do',t:0}}return}
  const pa=PACT[a.kind];if(pa[5]>S.money){toast(`Not enough money for dog food`);s.act=null;return}
  S.money-=pa[5];a.ph='do';a.t=0;tgt.busy=pa[4];tgt.sleep=false;tgt.path=[];tgt.dir=Math.atan2(s.y-tgt.y,s.x-tgt.x)}
 function doAct(s,gm){const a=s.act;
+ if(a.k==='tag'){const o=simById(a.sid);if(!o||o.away||!o.act||o.act.k!=='tag'){s.act=null;s.cd=2;return}
+  a.t+=gm;s.n.fun=Math.min(100,s.n.fun+2.5*gm);s.n.social=Math.min(100,s.n.social+gm);s.n.energy=Math.max(0,s.n.energy-.2*gm);if(a.t>=30){s.act=null;o.act=null;s.cd=o.cd=3;return}
+  const [x,y]=sc(s);if(a.it){if(a.cool>0)return;const [ox,oy]=sc(o),p=bfs(x,y,(gx,gy)=>Math.abs(gx-ox)+Math.abs(gy-oy)<=1);if(p&&p.length)s.path=p.slice(0,3);return}
+  let best=null,bd=-1;for(let k=0;k<10;k++){const tx=a.ax+((Math.random()*13|0)-6),ty=a.ay+((Math.random()*11|0)-5);if(tx<0||ty<0||tx>=W||ty>=H||!pass(tx,ty)||!outside[idx(tx,ty)])continue;const dd=Math.hypot(tx-o.x,ty-o.y);if(dd>bd){bd=dd;best=[tx,ty]}}
+  if(best){const p=bfs(x,y,(gx,gy)=>gx===best[0]&&gy===best[1]);if(p&&p.length){s.path=p.slice(0,8);return}}a.t+=gm*2;return}
+ if(a.k==='follow'){const l=simById(a.sid);if(!l||l.away||!l.act||l.act.k!=='dogwalk'){s.act=null;s.cd=2;return}a.t+=gm;s.n.social=Math.min(100,s.n.social+.5*gm);s.n.fun=Math.min(100,s.n.fun+.5*gm);
+  if(dist(s,l)>2.2){const [x,y]=sc(s),[lx,ly]=sc(l),p=bfs(x,y,(gx,gy)=>Math.abs(gx-lx)+Math.abs(gy-ly)<=2&&!(gx===lx&&gy===ly));if(p&&p.length)s.path=p.slice(0,4)}return}
+ if(a.k==='bin'){const b=obj(a.oid);if(!b){s.act=null;return}const dir=a.dir;
+  if(canPlace('bin',a.tx,a.ty,0,b)){b.x=a.tx;b.y=a.ty}b.carried=false;b.kerb=dir==='out';if(dir==='out')b.outd=Math.floor(S.m/1440);rebuild();s.act=null;s.cd=2;
+  toast(dir==='out'?`${s.name} put the bin out for the bin lorry`:`${s.name} brought the bin back in`);return}
+ if(a.k==='dogwalk'){const d=dogById(a.pid);if(!d){s.act=null;return}if(a.pause>0){a.pause-=gm;return}a.say='';
+  a.t+=gm;s.n.fun=Math.min(100,s.n.fun+.6*gm);s.n.social=Math.min(100,s.n.social+.4*gm);d.n.fun=Math.min(100,d.n.fun+.8*gm);const [x,y]=sc(s);
+  if(a.wp===2&&!a.peed){a.peed=1;a.pause=6;a.say=`${d.name} is having a wee`;S.marks.push({x:Math.round(d.x),y:Math.round(d.y),m:S.m});return}
+  if(((a.wp===3)||(a.wp>=a.route.length))&&!a.pooed){a.pooed=1;a.pause=8;a.say=`${d.name} is doing a poo`;const pc=idx(Math.round(d.x),Math.round(d.y));S.poops.push(pc);a.poop=pc;d.n.loo=100;return}
+  if(a.poop!=null){const px=a.poop%W,py=(a.poop/W)|0;if(Math.abs(x-px)+Math.abs(y-py)<=1){S.poops=S.poops.filter(q=>q!==a.poop);a.poop=null;s.bag=true;a.pause=4;a.say='Picking up the poop';return}
+   const p=bfs(x,y,(gx,gy)=>Math.abs(gx-px)+Math.abs(gy-py)<=1);if(p&&p.length){s.path=p;return}a.poop=null;return}
+  if(a.wp<a.route.length){const c=a.route[a.wp++],p=bfs(x,y,(gx,gy)=>idx(gx,gy)===c);if(p&&p.length)s.path=p;return}
+  if(s.bag){const b=S.objs.find(o=>o.t==='bin'&&!o.carried);if(b){if(!adjGoal(b)(x,y)){if(!a.binTry){a.binTry=1;const p=bfs(x,y,adjGoal(b));if(p&&p.length){s.path=p;return}}}else{s.bag=false;b.fill=(b.fill||0)+1;a.pause=3;a.say='Putting the poop in the bin';return}}s.bag=false}
+  d.walker=0;s.act=null;s.cd=2;return}
  if(a.k==='obj'){const o=obj(a.oid);if(!o){s.act=null;return}const [,nk,rate,dur,op]=CAT[o.t].acts[a.ai];
   if(op.drain)for(const k in op.drain)s.n[k]=Math.max(0,s.n[k]-op.drain[k]*gm);
   if(op.ride&&a.t<dur){const [x,y]=sc(s);let ok2=false;for(let k=0;k<6&&!ok2;k++){const tx=o.x+((Math.random()*21|0)-10),ty=o.y+((Math.random()*17|0)-8);if(tx<0||ty<0||tx>=W||ty>=H||!pass(tx,ty)||!outside[idx(tx,ty)])continue;const p=bfs(x,y,(gx,gy)=>gx===tx&&gy===ty);if(p&&p.length){s.path=p;ok2=true}}if(!ok2)a.t+=gm*4}
@@ -349,7 +430,7 @@ function doAct(s,gm){const a=s.act;
   if(op.karate&&sparring(o))s.n.social=Math.min(100,s.n.social+.8*gm);
   if(op.mow&&a.t<dur){const day=Math.floor(S.m/1440),[x,y]=sc(s),p=bfs(x,y,(gx,gy)=>S.floor[idx(gx,gy)]==='grass'&&!(S.mown[idx(gx,gy)]>=day)&&Math.abs(gx-o.x)<=14&&Math.abs(gy-o.y)<=12);if(p&&p.length){s.path=p}else a.t=dur}
   s.n[nk]=Math.max(0,Math.min(100,s.n[nk]+rate*gm));if(op.work){S.money+=JOBS.home[1]/480*gm;s.wh=(s.wh||0)+gm;if(s.wh>=480||S.m%1440>=1020)a.t=dur}if(op.fun)s.n.fun=Math.min(100,s.n.fun+op.fun*gm);if(op.social)s.n.social=Math.min(100,s.n.social+op.social*gm);
-  a.t+=gm;if(a.t>=dur||(op.full&&s.n[nk]>=99.5&&!(CAT[o.t].acts[a.ai][0]==='Sleep'&&bedtime(s)))){if(op.outfit){s.shirt=(s.shirt+1)%SHIRT.length;if(s.id===selId)renderPanel()}const dd=Math.floor(S.m/1440);if(op.hw)s.hwd=dd;if(op.karate){s.kd=dd;if(gymMat(o))s.skd=dd}if(op.swim)s.swd=dd;if(op.park){if(s.pkd!==dd){s.pkd=dd;s.pkn=0}s.pkn++}release(s);s.cd=1}return}
+  a.t+=gm;if(a.t>=dur||(op.full&&s.n[nk]>=99.5&&!(CAT[o.t].acts[a.ai][0]==='Sleep'&&bedtime(s)))){if(op.outfit){s.shirt=(s.shirt+1)%SHIRT.length;s.wear=null;if(s.id===selId)renderPanel()}if(op.wear)s.wear=op.wear==='none'?null:op.wear;if(s.chore&&s.choreO===o.id){markDone(s,s.chore);s.chore=0}const dd=Math.floor(S.m/1440);if(op.hw)s.hwd=dd;if(op.karate){s.kd=dd;if(gymMat(o))s.skd=dd}if(op.swim)s.swd=dd;if(op.park){if(s.pkd!==dd){s.pkd=dd;s.pkn=0}s.pkn++}release(s);s.cd=1}return}
  if(a.k==='soc'){const o=simById(a.sid),[,,rate,dur,fun]=SOC[a.kind];
   if(!o||o.away||dist(s,o)>1.8){s.act=null;return}
   s.n.social=Math.min(100,s.n.social+rate*gm);s.n.fun=Math.min(100,s.n.fun+fun*gm);a.t+=gm;if(a.t>=dur){s.act=null;s.cd=2}return}
@@ -363,14 +444,17 @@ function upd(s,gm,dr){
  const dec=s.away?.6:sleeping(s)?.4:(s.act&&s.act.ph==='do'&&s.act.oid&&obj(s.act.oid)&&obj(s.act.oid).t==='sdesk')?.5:1;
  for(const [k,,r] of NEEDS)s.n[k]=Math.max(0,s.n[k]-r*gm*dec);
  if(s.away)return;
+ if(s.act&&s.act.k==='tag'){const a=s.act;if(a.cool>0)a.cool-=gm;const o=simById(a.sid);if(a.it&&a.cool<=0&&o&&o.act&&o.act.k==='tag'&&dist(s,o)<1.1){a.it=false;o.act.it=true;o.act.cool=3;s.tagFx=o.tagFx=now;o.path=[]}}
  if(s.act&&(s.act.mow||s.act.ride)){const a=s.act,i=idx(...sc(s));if(a.mow&&S.floor[i]==='grass')S.mown[i]=Math.floor(S.m/1440);a.t+=s.path.length?gm:0;s.n.fun=Math.min(100,s.n.fun+(a.ride?2.6:.3)*gm);if(a.t>=(a.ride?40:60)&&s.path.length){s.path=[]}}
- if(s.path.length){if(!step(s,s.act&&s.act.ride&&s.act.ph==='do'?5.5:4.5,dr)){const a=s.act;release(s);if(a&&a.k==='obj'){const o=obj(a.oid);if(o)goObj(s,o,a.ai,true)}}return}
+ if(s.path.length){if(!step(s,s.act&&((s.act.ride&&s.act.ph==='do')||s.act.k==='tag')?5.5:4.5,dr)){const a=s.act;release(s);if(a&&a.k==='obj'){const o=obj(a.oid);if(o)goObj(s,o,a.ai,true)}}return}
  const a=s.act;
  if(a&&a.ph==='go'){arrive(s);return}
  if(a&&a.ph==='do'){doAct(s,gm);return}
  s.cd-=gm;if(s.cd<=0&&!auto(s))s.cd=6+Math.random()*8}
 function updDog(d,gm,dr){
- d.n.hunger=Math.max(0,d.n.hunger-.09*gm);d.n.fun=Math.max(0,d.n.fun-.07*gm);
+ d.n.hunger=Math.max(0,d.n.hunger-.09*gm);d.n.fun=Math.max(0,d.n.fun-.07*gm);d.n.loo=Math.max(0,(d.n.loo??80)-.12*gm);
+ if(d.walker){const w=simById(d.walker);if(!w||w.away||!w.act||w.act.k!=='dogwalk'||w.act.ph!=='do'){d.walker=0}else{if(w.act.pause>0&&!w.act.poop&&!w.bag){d.path=[];return}if(d.path.length){if(!step(d,4.8,dr))d.path=[];return}
+  if(dist(d,w)>1.4){const [x,y]=[Math.round(d.x),Math.round(d.y)],[wx,wy]=sc(w),p=bfs(x,y,nextTo(wx,wy));if(p)d.path=p.slice(0,4)}return}}
  if(d.busy>0){d.busy-=gm;return}
  if(d.path.length){if(!step(d,3.8,dr))d.path=[];if(!d.path.length&&d.goSleep){d.sleep=true;d.goSleep=false}return}
  const nt=night();
@@ -383,11 +467,15 @@ function updDog(d,gm,dr){
  if(home.length&&Math.random()<.55){const s=home[Math.random()*home.length|0],[sx,sy]=sc(s),p=bfs(x,y,nextTo(sx,sy));if(p&&p.length<40){d.path=p;return}}
  for(let t=0;t<8;t++){const nx=x+((Math.random()*11|0)-5),ny=y+((Math.random()*11|0)-5);if(pass(nx,ny)){const p=bfs(x,y,(gx,gy)=>gx===nx&&gy===ny);if(p){d.path=p;return}}}}
 function work(){const day=Math.floor(S.m/1440),tod=S.m%1440,wk=day%7<5;
+ S.truck=(day%7===1&&tod>=540&&tod<580)?(tod-540)/40:-1;
+ if(S.truck>=0){const tx=-6+(W+12)*S.truck;for(const b of S.objs)if(b.t==='bin'&&b.kerb&&b.emptied!==day&&Math.abs(b.x-tx)<2){b.emptied=day;const n=b.fill||0;b.fill=0;toast(n?`The bin lorry emptied the bin (${n} poop bag${n>1?'s':''})`:'The bin lorry emptied the bin')}}
+ if(S.walkDay!==day&&day%7===5&&tod>=600&&tod<720){S.walkDay=day;const d=S.pets[0],l=S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q)&&/dad/i.test(q.name))||S.sims.find(q=>q.age!=='child'&&!q.away&&!sleeping(q));if(d&&l&&!d.walker)familyWalk(l,d)}
  if(S.swimDay!==day&&((day%7===2&&tod>=990&&tod<1170)||(day%7===5&&tod>=780&&tod<1020))){const pl=S.objs.find(o=>o.t==='pool');S.swimDay=day;
   if(pl){let n=0;for(const s of S.sims){if(s.away||s.swd===day||sleeping(s))continue;if(goObj(s,pl,0,true))n++}if(n)toast('The family are off swimming')}}
  if(S.parkDay!==day&&day%7===6&&tod>=840&&tod<1020){S.parkDay=day;if(S.objs.some(o=>CAT[o.t].acts&&CAT[o.t].acts[0][4].park)){let n=0;for(const s of S.sims){if(s.away||s.age!=='child'||sleeping(s))continue;s.pkd=day;s.pkn=0;if(goPark(s))n++}if(n)toast('Off to Little Park')}}
  for(const s of S.sims){
   if(!s.away&&s.job!=='none'&&s.job!=='home'&&!(s.job==='school'&&hasSchool())&&JOBS[s.job]&&wk&&s.wd!==day&&tod>=480&&tod<600){release(s);s.away=true;s.wd=day;s.back=day*1440+JOBS[s.job][2];
+   if(day%7===1&&binPerson(s)){const b=S.objs.find(o=>o.t==='bin'&&!o.carried&&!o.kerb);if(b){if(b.hx===undefined){b.hx=b.x;b.hy=b.y}const k=kerbSpot(b);if(k){b.x=k[0];b.y=k[1];b.kerb=true;b.outd=day;rebuild();toast(`${s.name} put the bin out on the way to work`)}}}
    let how='';if(s.job!=='school'){const c=S.objs.find(o=>o.t==='car'&&!o.out);if(c){c.out=s.id;s.car=c.id;how=' in the car'}}
    toast(`${s.name} left for ${s.job==='school'?'school':'work'}${how}`);if(s.id===selId)renderPanel()}
   if(s.away&&S.m>=s.back){const cid=s.drive||s.car,c=cid&&obj(cid);let x,y;
@@ -445,6 +533,9 @@ function drawObj(c,t,X,Y,s,lit){const m=s*.1,[fw,fh]=dims(t,0),bw=fw*s,bh=fh*s,P
   for(let k=1;k<=3;k++){c.strokeStyle=cs[k%4];c.beginPath();c.arc(cx,cy,s*.3*k,0,7);c.stroke()}for(let k=0;k<6;k++){c.strokeStyle=cs[k%4];c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(k*1.047)*s*.9,cy+Math.sin(k*1.047)*s*.9);c.stroke()}break}
  case'signk':box(c,X+s*.1,Y+s*.12,bw-s*.2,s*.76,s*.12,'#3e8a33','#ffffff');c.fillStyle='#fff';c.font=`600 ${s*.42}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('LITTLE PARK',X+bw/2,Y+s*.52,bw-s*.4);break;
  case'lounger':box(c,X+s*.18,Y+s*.12,s*.64,bh-s*.24,s*.1,'#ffffff','#b9c3c8');for(let k=0;k<4;k++){c.fillStyle='#3f9bd6';c.fillRect(X+s*.18,Y+s*(.4+k*.38),s*.64,s*.16)}break;
+ case'lego':box(c,X+s*.25,Y+s*.25,bw-s*.5,bh-s*.5,s*.12,'#f2f2f2','#c8c8c8');{const cs=['#e5484d','#3f7fd6','#f2b632','#4f9d3a','#ff8c42','#7a53c9'];for(let k=0;k<9;k++){const bx=X+s*(.45+(k%3)*.4),by=Y+s*(.45+((k/3)|0)*.4);box(c,bx,by,s*.3,s*.2,2,cs[k%6]);circ(c,bx+s*.08,by+s*.1,s*.04,'rgba(255,255,255,.5)');circ(c,bx+s*.22,by+s*.1,s*.04,'rgba(255,255,255,.5)')}}break;
+ case'comics':box(c,X+s*.15,Y+s*.3,s*.7,s*.5,s*.06,'#c99a5c','#9a6f3e');for(let k=0;k<4;k++)box(c,X+s*(.2+k*.15),Y+s*(.18+(k%2)*.05),s*.22,s*.3,2,['#e5484d','#f2b632','#3f7fd6','#4f9d3a'][k]);break;
+ case'bin':box(c,X+s*.2,Y+s*.15,s*.6,s*.7,s*.1,'#1f2326','#000');c.fillStyle='#3a4045';c.fillRect(X+s*.2,Y+s*.3,s*.6,2);box(c,X+s*.24,Y+s*.82,s*.14,s*.08,2,'#555');box(c,X+s*.62,Y+s*.82,s*.14,s*.08,2,'#555');break;
  case'kbike':case'kbike2':if(lit==='out'){c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.setLineDash([4,4]);rr(c,X+s*.15,Y+s*.3,s*.7,s*.4,s*.1);c.stroke();c.setLineDash([]);break}bikeFig(c,X+s*.5,Y+s*.5,s*1.05,0,t==='kbike2'?'#3f7fd6':'#e86aa0');break;
  case'kmat':box(c,X+m*.3,Y+m*.3,bw-.6*m,bh-.6*m,s*.06,'#d63b3b');box(c,X+m*1.3,Y+m*1.3,bw-2.6*m,bh-2.6*m,s*.04,'#2f5fb3');c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.5;c.beginPath();c.arc(X+bw/2,Y+bh/2,s*.45,0,7);c.stroke();c.fillStyle='rgba(255,255,255,.7)';c.fillRect(X+s*.55,Y+s*.95,s*.18,2);c.fillRect(X+s*1.27,Y+s*.95,s*.18,2);break;
  case'wdesk':box(c,X+m*.4,Y+s*.14,bw-.8*m,s*.66,s*.05,'#5b3820','#3e2614');c.fillStyle='rgba(255,220,170,.12)';c.fillRect(X+s*.2,Y+s*.24,bw-s*.4,1.2);
@@ -484,11 +575,11 @@ function drawObj(c,t,X,Y,s,lit){const m=s*.1,[fw,fh]=dims(t,0),bw=fw*s,bh=fh*s,P
 // runs fn in the object's rotated frame (origin at its unrotated top-left)
 function inFrame(c,o,s,fn){const [w,h]=dims(o.t,0),[fw,fh]=dims(o.t,o.r||0);c.save();c.translate((o.x+fw/2)*s,(o.y+fh/2)*s);c.rotate((o.r||0)*Math.PI/2);c.translate(-w*s/2,-h*s/2);fn();c.restore()}
 function toWorld(o,lx,ly){const [w,h]=dims(o.t,0),[fw,fh]=dims(o.t,o.r||0),a=(o.r||0)*Math.PI/2,dx=lx-w/2,dy=ly-h/2;return [o.x+fw/2+dx*Math.cos(a)-dy*Math.sin(a),o.y+fh/2+dx*Math.sin(a)+dy*Math.cos(a)]}
-function slot(o,k){if(o.t==='slide'){const p=(now/1800+k*.5)%1;return[.5,.4+p*2.3]}
+function slot(o,k){if(o.t==='table')return[(k%3)+.5,k<3?-.28:1.28];if(o.t==='lego')return[[.25,1],[1.75,1]][k%2];if(o.t==='slide'){const p=(now/1800+k*.5)%1;return[.5,.4+p*2.3]}
  if(o.t==='roundabout'){const a=now/700+k*2.094;return[1.5+Math.cos(a)*.95,1.5+Math.sin(a)*.95]}
  if(o.t==='seesaw'){return[[.35,.5],[2.65,.5]][k%2]}if(o.t==='climb')return[[.6,.7],[1.4,1.3]][k%2];if(o.t==='pool')return[1.2+((k*2.7)%5.6),1.1+(k%3)*1.4];if(o.t==='bench')return[k+.5,.45];if(o.t==='sdesk')return[.5,.72];if(o.t==='lounger')return[.5,1.1];if(o.t==='bike')return[.5,1.1];if(o.t==='kmat')return[[.6,1],[1.4,1]][k%2];if(o.t==='bath')return[.55,.5];if(o.t==='sandpit')return[[.65,.7],[1.35,1.3]][k%2];if(o.t==='swings')return[[.8,1.5],[2.2,1.7],[3.2,1.7]][k%3];if(o.t==='bed')return[k+.5,.52];if(o.t==='kidbed')return[.5,.46];if(o.t==='sofa'||o.t==='sofa2')return[k+.5,.42];return[.5,.5]}
 function figure(c,px,py,r,s,lying,bob,pose){
- const sk=SKIN[s.skin]||SKIN[0],hr=HAIR[s.hair]||HAIR[0],sh=pose&&pose.gi?'#fbfbf7':SHIRT[s.shirt]||SHIRT[0];
+ const sk=SKIN[s.skin]||SKIN[0],hr=HAIR[s.hair]||HAIR[0],sh=pose&&pose.gi?'#fbfbf7':s.wear==='uniform'?'#24386b':s.wear==='pjs'?'#9fd0f2':SHIRT[s.shirt]||SHIRT[0];
  if(lying){circ(c,px,py,r*.55,sk);c.beginPath();c.arc(px,py,r*.58,Math.PI*.95,Math.PI*2.05);c.closePath();c.fillStyle=hr;c.fill();return}
  py+=bob||0;
  ell(c,px,py+r*.75,r*.75,r*.28,'rgba(0,0,0,.2)');
@@ -497,6 +588,9 @@ function figure(c,px,py,r,s,lying,bob,pose){
   else{const kx=bx+fx*r*(.6+.9*e)+qx*r*.15,ky=by+fy*r*(.6+.9*e)+qy*r*.15;c.strokeStyle='#fbfbf7';c.lineWidth=Math.max(2,r*.3);c.lineCap='round';c.beginPath();c.moveTo(bx,by);c.lineTo(kx,ky);c.stroke();circ(c,kx,ky,r*.17,sk,'rgba(0,0,0,.25)');
    c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.5;c.beginPath();c.arc(kx,ky,r*.4,d-.9,d+.9);c.stroke()}}
  ell(c,px,py+r*.28,r*.78,r*.58,sh,'rgba(0,0,0,.25)');
+ if(!(pose&&pose.gi)&&s.wear==='uniform'){c.fillStyle='#ffffff';c.beginPath();c.moveTo(px-r*.32,py-r*.12);c.lineTo(px,py+r*.18);c.lineTo(px+r*.32,py-r*.12);c.closePath();c.fill();c.fillStyle='#c4302b';c.fillRect(px-r*.06,py+r*.02,r*.12,r*.38)}
+ if(!(pose&&pose.gi)&&s.wear==='pjs'){for(const [a,b] of [[-.4,.15],[.35,.3],[0,.55],[-.2,.45],[.45,.05]])circ(c,px+r*a,py+r*b,Math.max(1,r*.07),'#ffffff')}
+ if(pose&&pose.book){box(c,px-r*.5,py+r*.05,r,r*.5,r*.08,pose.book,'rgba(0,0,0,.3)');c.fillStyle='#fff';c.fillRect(px-r*.03,py+r*.08,r*.06,r*.44)}
  if(pose&&pose.gi){c.fillStyle='#1d1d1d';c.fillRect(px-r*.76,py+r*.32,r*1.52,Math.max(2,r*.14));c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1;c.beginPath();c.moveTo(px-r*.3,py-r*.2);c.lineTo(px,py+r*.3);c.lineTo(px+r*.3,py-r*.2);c.stroke()}
  const hx=px,hy=py-r*.4,h=r*.56;circ(c,hx,hy,h,sk,'rgba(0,0,0,.2)');
  c.beginPath();c.arc(hx,hy-h*.05,h*1.06,Math.PI*.92,Math.PI*2.08);c.closePath();c.fillStyle=hr;c.fill();
@@ -540,12 +634,18 @@ function draw(){const t=TS;if(outDirty)calcOutside();ctx.setTransform(dpr,0,0,dp
   ctx.fillStyle=ext?'#b4462f':'#e1d5bd';ctx.fillRect(X,Y,t+.5,t+.5);ctx.fillStyle=ext?'rgba(235,210,190,.55)':'rgba(140,120,90,.35)';
    {const bh=t/4;for(let k=1;k<4;k++)ctx.fillRect(X,Y+k*bh,t+.5,1);for(let k=0;k<4;k++){const off=((k+x+y)%2)?t*.5:t*.25;ctx.fillRect(X+off,Y+k*bh,1,bh);if(off<t*.5)ctx.fillRect(X+off+t*.5,Y+k*bh,1,bh)}}
   if(w==='window'){ctx.fillStyle='#bfe3f5';if(hor)ctx.fillRect(X+t*.12,Y+t*.26,t*.76,t*.22);else ctx.fillRect(X+t*.39,Y+t*.1,t*.22,t*.56)}}
- for(const o of S.objs){const [fw,fh]=dims(o.t,o.r||0);if(o.x+fw<x0-1||o.x>x1+1||o.y+fh<y0-1||o.y>y1+1)continue;
-  const lit=o.users.some(id=>{const u=simById(id);return u&&u.act&&u.act.ph==='do'&&u.act.oid===o.id});inFrame(ctx,o,t,()=>drawObj(ctx,o.t,0,0,t,o.out?'out':lit))}
+ S.marks=S.marks.filter(m=>S.m-m.m<120);for(const m of S.marks)ell(ctx,(m.x+.5)*t,(m.y+.6)*t,t*.28,t*.16,'rgba(235,210,60,.45)');
+ for(const c of S.poops){const X=(c%W+.5)*t,Y=((c/W|0)+.6)*t;circ(ctx,X,Y,t*.11,'#6b4423');circ(ctx,X+t*.06,Y-t*.06,t*.08,'#7d5230');circ(ctx,X-t*.02,Y-t*.12,t*.06,'#8a5c37')}
+ for(const o of S.objs){if(o.carried)continue;const [fw,fh]=dims(o.t,o.r||0);if(o.x+fw<x0-1||o.x>x1+1||o.y+fh<y0-1||o.y>y1+1)continue;
+  const lit=o.users.some(id=>{const u=simById(id);return u&&u.act&&u.act.ph==='do'&&u.act.oid===o.id});inFrame(ctx,o,t,()=>drawObj(ctx,o.t,0,0,t,o.out?'out':lit));
+  if(o.t==='stereo'&&lit){ctx.fillStyle='#7a53c9';ctx.font=`600 ${t*.45}px Fredoka,sans-serif`;ctx.textAlign='center';for(let k=0;k<3;k++){const ph=(now/1200+k/3)%1;ctx.globalAlpha=1-ph;ctx.fillText(k%2?'\u266B':'\u266A',(o.x+.5+Math.sin(ph*6+k)*.5)*t,(o.y+.2-ph*1.4)*t)}ctx.globalAlpha=1}}
+ if(S.truck>=0){const ry=roadRow();if(ry>=0){const X=(-6+(W+12)*S.truck)*t,Y=ry*t;box(ctx,X-t*2.6,Y-t*.35,t*3.4,t*1.7,t*.15,'#3e8a33','#24622a');box(ctx,X+t*.9,Y-t*.25,t*1.2,t*1.5,t*.25,'#e8e8e8','#999');box(ctx,X+t*1.55,Y-t*.1,t*.4,t*1.2,t*.1,'#3b4a5a');
+  for(const wx of [-2.1,-.6,1.4])for(const wy of [-.45,1.25])box(ctx,X+wx*t,Y+wy*t,t*.55,t*.2,t*.05,'#222');ctx.fillStyle='#fff';ctx.font=`600 ${t*.42}px Fredoka,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('BINS',X-t*.9,Y+t*.5)}}
  const home=S.sims.filter(s=>!s.away);
  for(const s of home){const o=onSpot(s);if(!o||(o.t!=='bed'&&o.t!=='kidbed'&&o.t!=='bath'))continue;const k=Math.max(0,o.users.indexOf(s.id)),[lx,ly]=slot(o,k),r=t*(s.age==='child'?.27:.34);
   inFrame(ctx,o,t,()=>{figure(ctx,lx*t,ly*t,r,s,true);if(o.t!=='bath')box(ctx,lx*t-t*.42,ly*t+r*.5,t*.84,t*.2,t*.06,o.t==='bed'?'#86a2e2':'#f6b1c9')})}
  for(const d of S.pets){let px=(d.x+.5)*t,py=(d.y+.5)*t;if(d.sleep&&d.bed){const b=obj(d.bed);if(b){px=(b.x+.5)*t;py=(b.y+.5)*t}}
+  if(d.walker){const w=simById(d.walker);if(w){ctx.strokeStyle='#c4302b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo((w.x+.5)*t+t*.25,(w.y+.5)*t+t*.1);ctx.quadraticCurveTo(((w.x+d.x)/2+.5)*t,((w.y+d.y)/2+.5)*t+t*.4,px+Math.cos(d.dir||0)*t*.3,py+Math.sin(d.dir||0)*t*.3);ctx.stroke()}}
   dogFig(ctx,px,py+(d.path.length?Math.sin(now/70)*1:0),t,d.dir||0,d.sleep);
   if(d.sleep){ctx.fillStyle='#fff';ctx.font=`600 ${t*.34}px Fredoka,sans-serif`;ctx.textAlign='left';ctx.fillText('Zz',px+t*.25,py-t*.35-Math.sin(now/400)*3)}
   else if(d.n.hunger<20)bubble(ctx,'!',px,py-t*.35,Math.max(11,Math.round(t*.34)),'#e5484d','#fff')}
@@ -556,8 +656,12 @@ function draw(){const t=TS;if(outDirty)calcOutside();ctx.setTransform(dpr,0,0,dp
    if(s.act&&s.act.mow){const d=s.dir||0;mowerFig(ctx,px+Math.cos(d)*t*.55,py+Math.sin(d)*t*.55+r*.3,t,d)}
    if(o&&o.t==='pool'){const sk=SKIN[s.skin]||SKIN[0],hr=SHIRT[s.shirt]||HAIR[0],sx=px+Math.sin(now/1100+s.id)*t*.8,ph=now/200+s.id;ell(ctx,sx,py,r*1.1,r*.6,'rgba(255,255,255,.45)');circ(ctx,sx+Math.cos(ph)*r*.7,py+Math.sin(ph)*r*.3,r*.18,sk);circ(ctx,sx-Math.cos(ph)*r*.7,py-Math.sin(ph)*r*.3,r*.18,sk);circ(ctx,sx,py,r*.5,sk,'rgba(0,0,0,.2)');ctx.beginPath();ctx.arc(sx,py,r*.53,Math.PI*.95,Math.PI*2.05);ctx.closePath();ctx.fillStyle=hr;ctx.fill()}
    else{let pose=null;if(o&&o.t==='kmat'){const k=Math.max(0,o.users.indexOf(s.id));pose={gi:1,dir:sparring(o)?(k?Math.PI:0)+(o.r||0)*Math.PI/2:Math.PI/2}}
+   const ao=a&&a.ph==='do'&&a.k==='obj'&&obj(a.oid),an=ao?CAT[ao.t].acts[a.ai]:null;let dbob=0;
+   if(an&&an[4].dance){dbob=-Math.abs(Math.sin(now/160+s.id))*r*.5;px+=Math.sin(now/320+s.id)*r*.35}
+   if(an&&/^Read/.test(an[0]))pose={book:ao.t==='comics'?'#e5484d':'#3f7fd6'};
+   if(a&&a.k==='bin'&&a.ph==='do'){box(ctx,px+r*.7,py-r*.2,r*.9,r*1.1,r*.15,'#1f2326','#000');ctx.fillStyle='#3a4045';ctx.fillRect(px+r*.7,py-r*.05,r*.9,1.5)}
    const rid=s.act&&s.act.ride&&s.act.ph==='do';if(rid){const b=obj(s.act.oid);bikeFig(ctx,px,py+r*.35,t,s.dir||0,b&&b.t==='kbike2'?'#3f7fd6':'#e86aa0')}
-   figure(ctx,px,py,r,s,false,rid?0:s.path.length?Math.sin(now/90)*1.2:0,pose)}}
+   figure(ctx,px,py,r,s,false,dbob||(rid?0:s.path.length?Math.sin(now/90)*1.2:0),pose);if(s.bag)circ(ctx,px+r*.85,py+r*.45,r*.22,'#111')}}
   if(lying&&sleeping(s)){ctx.fillStyle='#fff';ctx.font=`600 ${t*.38}px Fredoka,sans-serif`;ctx.textAlign='left';ctx.fillText('Zz',px+r*.4,py-r*.6-Math.sin(now/400)*3)}
   const f=Math.max(11,Math.round(t*.34)),top=py-r*(lying?.7:1.25);
   if(s.id===selId){const by=top-Math.abs(Math.sin(now/300))*3;ctx.beginPath();ctx.moveTo(px-6,by-12);ctx.lineTo(px+6,by-12);ctx.lineTo(px,by-3);ctx.closePath();ctx.fillStyle='#ffd23f';ctx.fill();ctx.strokeStyle='#5a4a00';ctx.lineWidth=1;ctx.stroke()}
@@ -570,12 +674,16 @@ function draw(){const t=TS;if(outDirty)calcOutside();ctx.setTransform(dpr,0,0,dp
  if(dk>0){ctx.fillStyle=`rgba(12,22,58,${dk})`;ctx.fillRect(cam.x,cam.y,VW,VH);ctx.globalCompositeOperation='lighter';
   for(const o of S.objs){if(o.t!=='lamp'&&o.t!=='xmas')continue;const cx=(o.x+.5)*t,cy=(o.y+.5)*t,g=ctx.createRadialGradient(cx,cy,0,cx,cy,t*3);g.addColorStop(0,`rgba(255,200,110,${dk*.9})`);g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.fillRect(cx-t*3,cy-t*3,t*6,t*6)}
   ctx.globalCompositeOperation='source-over'}}
-function short(s){const a=s.act;if(a.k==='obj'){const o=obj(a.oid);if(o&&o.t==='pool')return'Swimming';if(o&&o.t==='kmat')return sparring(o)?'Sparring':'Karate';return o?CAT[o.t].acts[a.ai][0].replace('Mow the lawn','Mowing').replace('Ride the bike','Cycling'):''}if(a.k==='pet')return PACT[a.kind][1].split(' ')[0];return SOC[a.kind][0]==='Chat'?'Chatting':SOC[a.kind][0]}
+function short(s){const a=s.act;if(a.k==='tag')return now-(s.tagFx||0)<900?'Tag!':a.it?"I'm it!":'Tag';if(a.k==='dogwalk'){const d=dogById(a.pid);return a.pause>0&&a.say?a.say:'Walking '+(d?d.name:'the dog')}if(a.k==='follow')return'Family walk';if(a.k==='bin')return a.dir==='out'?'Bin out':'Bin in';if(a.k==='obj'){const o=obj(a.oid);if(o&&o.t==='pool')return'Swimming';if(o&&o.t==='kmat')return sparring(o)?'Sparring':'Karate';return o?CAT[o.t].acts[a.ai][0].replace('Mow the lawn','Mowing').replace('Ride the bike','Cycling'):''}if(a.k==='pet')return PACT[a.kind][1].split(' ')[0];return SOC[a.kind][0]==='Chat'?'Chatting':SOC[a.kind][0]}
 function doing(s){if(s.away)return s.drive?'Out for a drive':s.job==='school'?'At school':'At work';const a=s.act;if(!a)return'Idle';if(a.k==='walk')return'Walking';
+ if(a.k==='tag'){const o=simById(a.sid);return (a.it?'Chasing ':'Running from ')+(o?o.name:'')}
+ if(a.k==='dogwalk'){const d=dogById(a.pid);return a.ph==='go'?`Getting ${d?d.name:'the dog'}'s lead`:a.pause>0&&a.say?a.say:`Walking ${d?d.name:'the dog'}`}
+ if(a.k==='follow'){const l=simById(a.sid);return 'Family walk with '+(l?l.name:'')}
+ if(a.k==='bin')return a.dir==='out'?'Taking the bin out':'Bringing the bin in';
  if(a.k==='obj'){const o=obj(a.oid);if(!o)return'Idle';let l=CAT[o.t].acts[a.ai][0];if(o.t==='sdesk')l=a.ph==='do'?'At school':'Walking to school';else if(gymMat(o)&&a.ph==='do'&&!sparring(o))l='Karate class';if(o.t==='pool')l=a.ph==='do'?'Swimming':'Off to the pool';if(gymMat(o)&&a.ph==='go')l='Off to karate class';if(a.ph==='do'&&sparring(o)){const q=simById(o.users.find(id=>id!==s.id));l='Sparring'+(q?' with '+q.name:'')}return a.ph==='go'&&!/^(Walking to|Off to)/.test(l)?`On the way to ${l.toLowerCase()}`:l}
  if(a.k==='pet'){const d=dogById(a.pid);return (a.ph==='go'?'Going to see ':PACT[a.kind][1]+' ')+(d?d.name:'')}
  const o=simById(a.sid);return (a.ph==='go'?'Going to see ':SOC[a.kind][1]+' ')+(o?o.name:'')}
-function dogState(d){if(d.sleep)return'Sleeping';if(d.busy>0)return'With the family';if(d.n.hunger<30)return'Hungry';if(d.path.length)return'Trotting about';return'Happy'}
+function dogState(d){if(d.walker)return'Out for a walk';if(d.sleep)return'Sleeping';if((d.n.loo??80)<30)return'Needs a walk';if(d.busy>0)return'With the family';if(d.n.hunger<30)return'Hungry';if(d.path.length)return'Trotting about';return'Happy'}
 
 /* camera */
 function clampCam(){const ww=W*TS,wh=H*TS,mg=TS*2;cam.x=ww+2*mg<=VW?(ww-VW)/2:Math.max(-mg,Math.min(cam.x,ww-VW+mg));cam.y=wh+2*mg<=VH?(wh-VH)/2:Math.max(-mg,Math.min(cam.y,wh-VH+mg))}
@@ -606,7 +714,7 @@ function liveTap(cx,cy,e){const me=simById(selId),home=S.sims.filter(s=>!s.away)
  if(hit){if(!me||me===hit||me.away){selId=hit.id;renderPanel();return}
   openMenu(e.clientX,e.clientY,[...Object.keys(SOC).map(k=>[`${SOC[k][0]}${k==='hug'?' '+hit.name:k==='chat'?' with '+hit.name:''}`,()=>goChat(me,hit,k)]),[`Switch to ${hit.name}`,()=>{selId=hit.id}]]);return}
  const dog=S.pets.find(d=>Math.hypot(cx-(d.x+.5),cy-(d.y+.5))<.6);
- if(dog){if(!me||me.away){toast(`${dog.name} wags his tail`);return}openMenu(e.clientX,e.clientY,Object.keys(PACT).map(k=>[`${PACT[k][0]} ${dog.name}${PACT[k][5]?` (§${PACT[k][5]})`:''}`,()=>goPet(me,dog,k)]));return}
+ if(dog){if(!me||me.away){toast(`${dog.name} wags his tail`);return}const it=Object.keys(PACT).map(k=>[`${PACT[k][0]} ${dog.name}${PACT[k][5]?` (§${PACT[k][5]})`:''}`,()=>goPet(me,dog,k)]);if(me.age!=='child'&&!dog.walker){it.push([`Take ${dog.name} for a walk`,()=>{if(goWalk(me,dog))toast(`${me.name} is taking ${dog.name} for a walk`)}]);it.push(['Family walk around the block',()=>familyWalk(me,dog)])}openMenu(e.clientX,e.clientY,it);return}
  const x=Math.floor(cx),y=Math.floor(cy);if(x<0||y<0||x>=W||y>=H)return;const o=objAt[idx(x,y)];
  if(!me){toast('Add a family member in Family');return}
  if(me.away){toast(`${me.name} is out right now`);return}
